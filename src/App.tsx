@@ -1026,6 +1026,38 @@ export default function App() {
     addBox("left-wall", -5.9, 2.1, 0, 0.2, 4.2, 12, wallMat);
     addBox("right-wall", 5.9, 2.1, 0, 0.2, 4.2, 12, wallMat);
     addBox("ceiling", 0, 4.25, 0, 12, 0.2, 12, mat("#d6d3ca"));
+    // Interior finish: tiled floor joints, wall skirting and layered ceiling lighting.
+    const groutMat = mat("#9c9385", .95);
+    for (let x = -5; x <= 5; x += 1) addBox("floor-tile-joint", x, .006, 0, .012, .008, 11.5, groutMat);
+    for (let z = -5; z <= 5; z += 1) addBox("floor-tile-joint", 0, .007, z, 11.5, .008, .012, groutMat);
+    const skirtingMat = mat("#4b504c", .68);
+    addBox("back-wall-skirting", 0, .12, -5.77, 11.55, .22, .055, skirtingMat);
+    addBox("left-wall-skirting", -5.77, .12, 0, .055, .22, 11.55, skirtingMat);
+    addBox("right-wall-skirting", 5.77, .12, 0, .055, .22, 11.55, skirtingMat);
+    const ceilingTrimMat = mat("#aaa79e", .62);
+    addBox("ceiling-trim-back", 0, 4.12, -5.72, 11.5, .08, .12, ceilingTrimMat);
+    addBox("ceiling-trim-left", -5.72, 4.12, 0, .12, .08, 11.5, ceilingTrimMat);
+    addBox("ceiling-trim-right", 5.72, 4.12, 0, .12, .08, 11.5, ceilingTrimMat);
+    const lightGlow = new THREE.MeshStandardMaterial({ color: "#fff1d5", emissive: "#ffe1a8", emissiveIntensity: .72, roughness: .35 });
+    for (const x of [-3.6, 0, 3.6]) for (const z of [-3.8, .2, 4.0]) {
+      addRounded("ceiling-light-recess", x, 4.135, z, 1.05, .045, .42, .08, darkMat);
+      addRounded("ceiling-light-panel", x, 4.105, z, .91, .025, .29, .055, lightGlow);
+      addCylinder("ceiling-downlight-trim", x, 4.115, z + .72, .13, .13, .035, metalMat);
+      addCylinder("ceiling-downlight-lens", x, 4.09, z + .72, .09, .09, .018, lightGlow);
+    }
+    // Cashier wall finish: framed menu board and compact order-number display.
+    addRounded("cashier-menu-frame", -1.0, 2.85, -5.765, 2.15, 1.35, .075, .045, darkMat);
+    addRounded("cashier-menu-board", -1.0, 2.85, -5.715, 2.0, 1.2, .025, .025, mat("#292d2a"));
+    for (let row = 0; row < 5; row++) {
+      addRounded("menu-board-line", -1.0, 3.22 - row * .18, -5.694, .95 - (row % 2) * .18, .025, .012, .006, mat("#d8d1c2"));
+      addRounded("menu-board-price-line", -.18, 3.22 - row * .18, -5.694, .22, .025, .012, .006, mat("#bda77f"));
+    }
+    addRounded("cashier-display-housing", 1.25, 2.35, -5.75, .82, .48, .12, .045, darkMat);
+    addRounded("cashier-display-screen", 1.25, 2.37, -5.68, .68, .3, .025, .025, mat("#263a35"));
+    addRounded("cashier-display-glow", 1.25, 2.39, -5.66, .42, .035, .012, .006, lightGlow);
+    // Subtle wall panel rhythm keeps the room from looking like a blank box.
+    for (const x of [-4.6, -3.8, 3.9, 4.7]) addBox("back-wall-decorative-slat", x, 2.05, -5.765, .045, 3.55, .035, mat("#c9c2b5"));
+
     // Front window and entrance.
     addBox("front-left", -4.4, 2.1, 5.9, 3, 4.2, 0.2, wallMat);
     addBox("front-right", 4.4, 2.1, 5.9, 3, 4.2, 0.2, wallMat);
