@@ -1131,6 +1131,35 @@ export default function App() {
     addRounded("grinder-chute", 0, 1.34, -1.72, .18, .12, .16, .025, darkMat, "grinder");
     addRounded("grinder-portafilter-fork", 0, 1.27, -1.62, .3, .035, .12, .012, metalMat, "grinder");
     addCylinder("grinder-dose-dial", .22, 1.58, -1.73, .055, .055, .045, metalMat, "grinder");
+    // Barista hand tools: stainless milk pitcher, calibrated tamper and knock box.
+    const pitcherSteel = mat("#b9c1bd", .82, .22);
+    const pitcherDark = mat("#252b29", .42, .28);
+    addCylinder("milk-pitcher-body", -1.12, 1.52, -1.62, .19, .145, .42, pitcherSteel, "steam");
+    addCylinder("milk-pitcher-rim", -1.12, 1.735, -1.62, .19, .19, .035, metalMat, "steam");
+    addCylinder("milk-pitcher-base", -1.12, 1.315, -1.62, .145, .145, .025, metalMat, "steam");
+    const pitcherHandle = new THREE.Mesh(new THREE.TorusGeometry(.145, .027, 8, 24, Math.PI * 1.65), pitcherSteel);
+    pitcherHandle.position.set(-1.32, 1.55, -1.62);
+    pitcherHandle.rotation.z = Math.PI / 2;
+    pitcherHandle.userData.target = "steam";
+    pitcherHandle.name = "milk-pitcher-handle";
+    scene.add(pitcherHandle);
+    addRounded("pitcher-spout", -1.12, 1.735, -1.79, .12, .055, .11, .025, pitcherSteel, "steam");
+    for (let i = 0; i < 3; i++) {
+      addBox("pitcher-volume-mark", -1.12, 1.43 + i * .075, -1.472, .105, .009, .008, mat("#68716d"), "steam");
+    }
+    // Tamper base and ergonomic handle, placed beside the grinder.
+    addCylinder("coffee-tamper-base", -.42, 1.39, -1.58, .105, .105, .045, metalMat, "counter");
+    addCylinder("coffee-tamper-neck", -.42, 1.46, -1.58, .045, .045, .11, pitcherDark, "counter");
+    addRounded("coffee-tamper-handle", -.42, 1.56, -1.58, .16, .14, .16, .065, mat("#4c3022", .55), "counter");
+    addCylinder("tamper-stand-foot", -.42, 1.31, -1.58, .16, .16, .035, darkMat, "counter");
+    // Knock box with removable insert, rubber bar and compact feet.
+    addRounded("knock-box-body", .42, 1.43, -1.62, .48, .3, .4, .055, darkMat, "counter");
+    addRounded("knock-box-rim", .42, 1.595, -1.62, .5, .045, .42, .025, metalMat, "counter");
+    addRounded("knock-box-opening", .42, 1.62, -1.62, .34, .018, .27, .025, mat("#111513"), "counter");
+    addCylinder("knock-box-rubber-bar", .42, 1.67, -1.62, .045, .045, .43, pitcherDark, "counter");
+    for (const x of [.25, .59]) addCylinder("knock-box-rubber-foot", x, 1.275, -1.62, .035, .035, .055, pitcherDark, "counter");
+    addRounded("knock-box-front-badge", .42, 1.46, -1.412, .16, .055, .012, .012, mat("#aeb8b2"), "counter");
+
     addBox("shelf", -0.5, 2.85, -5.55, 4.2, 0.12, 0.5, woodMat);
     for (let i = 0; i < 5; i++) {
       const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.42, 16), mat(["#b98b55", "#d6c6a5", "#8b9b85"][i % 3]));
