@@ -193,7 +193,7 @@ export default function App() {
   useEffect(() => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
     try {
-      localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
+      localStorage.setItem(`barista-life-save-slot-${slot}`, JSON.stringify(save));
       setSaveNotice("Autosave aktif");
     } catch { setSaveNotice("Penyimpanan browser tidak tersedia"); }
   }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather, activeSaveSlot]);
@@ -244,8 +244,8 @@ export default function App() {
     window.dispatchEvent(new CustomEvent("barista-day-cycle", { detail: gameMinute }));
   }, [gameMinute]);
 
-  const saveNow = () => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier };
+  const saveNow = (slot = activeSaveSlot) => {
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
     try {
       localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
       setSaveNotice("Progress tersimpan");
@@ -941,7 +941,7 @@ export default function App() {
           setSelected(null);
         }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "grinder" ? "GRINDER" : "AREA BARISTA"}</button>}
       </div>}
-      {saveSlotsOpen && <div className="modal-backdrop"><div className="interaction-card save-slots-card"><button className="close-card" onClick={() => setSaveSlotsOpen(false)}>×</button><span className="hud-label">PENYIMPANAN LOKAL</span><h2>Slot permainan</h2><p>Pilih slot untuk menyimpan atau melanjutkan progres.</p>{[1,2,3].map(slot => { const data = readGameSave(slot); return <div className="save-slot-row" key={slot}><div><strong>Slot {slot} {activeSaveSlot === slot ? "· AKTIF" : ""}</strong><small>{data ? "Hari ke-" + data.dayNumber + " · Rp " + data.money.toLocaleString("id-ID") : "Kosong"}</small></div><button onClick={() => { setActiveSaveSlot(slot); saveNow(); setSaveSlotsOpen(false); }}>{data ? "TIMPA" : "SIMPAN"}</button><button disabled={!data} onClick={() => loadGameSlot(slot)}>MUAT</button></div>; })}<p className="report-note">Autosave akan mengikuti slot yang terakhir dipilih. Data tersimpan di browser/perangkat ini.</p></div></div>}
+      {saveSlotsOpen && <div className="modal-backdrop"><div className="interaction-card save-slots-card"><button className="close-card" onClick={() => setSaveSlotsOpen(false)}>×</button><span className="hud-label">PENYIMPANAN LOKAL</span><h2>Slot permainan</h2><p>Pilih slot untuk menyimpan atau melanjutkan progres.</p>{[1,2,3].map(slot => { const data = readGameSave(slot); return <div className="save-slot-row" key={slot}><div><strong>Slot {slot} {activeSaveSlot === slot ? "· AKTIF" : ""}</strong><small>{data ? "Hari ke-" + data.dayNumber + " · Rp " + data.money.toLocaleString("id-ID") : "Kosong"}</small></div><button onClick={() => { setActiveSaveSlot(slot); saveNow(slot); setSaveSlotsOpen(false); }}>{data ? "TIMPA" : "SIMPAN"}</button><button disabled={!data} onClick={() => loadGameSlot(slot)}>MUAT</button></div>; })}<p className="report-note">Autosave akan mengikuti slot yang terakhir dipilih. Data tersimpan di browser/perangkat ini.</p></div></div>}
       {stockNotice && <div className="stock-warning"><strong>STOK BAHAN KURANG</strong><span>{stockNotice}</span></div>}
       {activeOrder && <div className="interaction-card order-card">
         <button className="close-card" onClick={() => setActiveOrder(null)}>×</button>
