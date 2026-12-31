@@ -678,6 +678,9 @@ export default function App() {
     addBox("fryer-oil", 2.15, 1.53, -2.0, 0.7, 0.025, 0.54, mat("#8a683b", 0.22), "fryer");
     addRounded("fryer-control", 2.15, 1.15, -1.56, 0.35, 0.2, 0.04, 0.025, mat("#b9c6bc"), "fryer");
     addCylinder("fryer-knob", 2.15, 1.15, -1.52, 0.055, 0.055, 0.05, mat("#343b36", 0.3, 0.4), "fryer");
+    let stoveFlameRef: THREE.Mesh | null = null;
+    let cookingPotRef: THREE.Mesh | null = null;
+    let potWaterRef: THREE.Mesh | null = null;
     // Compact single-burner stove and cooking pot.
     addRounded("stove-body", 4.15, 1.0, -2.0, 1.05, 0.72, 0.85, 0.08, darkMat, "stove");
     addCylinder("stove-burner", 4.15, 1.4, -2.0, 0.29, 0.29, 0.08, metalMat, "stove");
@@ -800,9 +803,6 @@ export default function App() {
     let stationAnimation = "";
     let stationAnimationLeft = 0;
     let stationAnimationDuration = 1.8;
-    let stoveFlameRef: THREE.Mesh | null = null;
-    let cookingPotRef: THREE.Mesh | null = null;
-    let potWaterRef: THREE.Mesh | null = null;
     let playerWalkPhase = 0;
     let playerActionPulse = 0;
     const buttonRestY = brewButtons.map(button => button.position.y);
