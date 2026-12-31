@@ -985,8 +985,10 @@ export default function App() {
     addRounded("machine-left-cheek", -2.31, 1.79, -1.98, 0.075, 0.92, 0.7, 0.025, darkMat, "espresso");
     addRounded("machine-right-cheek", -0.99, 1.79, -1.98, 0.075, 0.92, 0.7, 0.025, darkMat, "espresso");
     addRounded("machine-brand-plate", -1.65, 1.78, -1.525, 0.34, 0.13, 0.025, 0.018, mat("#c5a36d", .35, .55), "espresso");
-    addCylinder("machine-pressure-gauge-rim", -2.12, 2.13, -1.55, .105, .105, .035, mat("#d8ddd8", .25, .65), "espresso");
-    addCylinder("machine-pressure-gauge-face", -2.12, 2.13, -1.526, .083, .083, .012, mat("#e8e4d8", .45), "espresso");
+    const gaugeRim = addCylinder("machine-pressure-gauge-rim", -2.12, 2.13, -1.55, .105, .105, .035, mat("#d8ddd8", .25, .65), "espresso");
+    gaugeRim.rotation.x = Math.PI / 2;
+    const gaugeFace = addCylinder("machine-pressure-gauge-face", -2.12, 2.13, -1.526, .083, .083, .012, mat("#e8e4d8", .45), "espresso");
+    gaugeFace.rotation.x = Math.PI / 2;
     addBox("machine-gauge-needle", -2.12, 2.15, -1.515, .008, .055, .009, mat("#a74c3c"), "espresso");
     for (const x of [-2.05, -1.65, -1.25]) {
       addCylinder("machine-status-light", x, 1.56, -1.555, .022, .022, .018, mat("#7dbb91", .25), "espresso");
