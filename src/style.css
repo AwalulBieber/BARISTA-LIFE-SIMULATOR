@@ -223,3 +223,147 @@ button{font:inherit}
 .character-preview canvas{display:block;width:100%;height:100%}
 
 .player-name-tag{display:block;margin-top:2px;color:#d8bd91;font-size:9px;letter-spacing:.4px;font-weight:600}
+
+
+/* VISUAL PASS — cleaner premium simulator interface */
+:root{
+  color-scheme:dark;
+  --ui-ink:#f4f1e8;
+  --ui-muted:#aeb5a9;
+  --ui-line:rgba(236,229,211,.16);
+  --ui-panel:rgba(20,24,21,.92);
+  --ui-accent:#d8bd91;
+}
+.game-shell{
+  background:#161a16;
+  isolation:isolate;
+}
+.game-shell:after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(9,12,10,.18),transparent 23%,transparent 72%,rgba(9,12,10,.2));
+}
+.scene{z-index:0}
+.topbar,.left-hud,.right-hud,.bottom-hint,.controls-note,.mobile-controls,.build-tag{z-index:4}
+.topbar{
+  height:82px;
+  padding-inline:clamp(15px,3vw,42px);
+  border-bottom:1px solid rgba(255,255,255,.06);
+  background:linear-gradient(180deg,rgba(13,16,13,.88),rgba(13,16,13,.28) 76%,transparent);
+}
+.brand-mark{
+  width:41px;height:41px;border-radius:13px;
+  border-color:rgba(216,189,145,.5);
+  background:linear-gradient(145deg,rgba(216,189,145,.2),rgba(255,255,255,.035));
+  box-shadow:inset 0 1px rgba(255,255,255,.1),0 8px 24px #0003;
+}
+.brand strong{font-size:12px;letter-spacing:1.8px}
+.brand span{font-size:8px;letter-spacing:2.2px;color:#c6bda9}
+.top-status{padding:9px 12px;border:1px solid #ffffff1c;border-radius:10px;background:#10141088;backdrop-filter:blur(12px)}
+.left-hud,.right-hud{
+  top:100px;min-width:158px;padding:14px 16px;
+  border:1px solid rgba(239,231,213,.2);border-radius:14px;
+  background:linear-gradient(145deg,rgba(27,32,27,.9),rgba(15,19,16,.78));
+  box-shadow:0 12px 36px #0002,inset 0 1px #ffffff0b;
+  backdrop-filter:blur(16px);
+}
+.left-hud{left:clamp(12px,2.4vw,30px)}
+.right-hud{right:clamp(12px,2.4vw,30px)}
+.hud-label{font-size:8px;letter-spacing:2px;color:#cdbb98}
+.left-hud strong,.right-hud strong{font-size:14px;letter-spacing:.2px}
+.hud-sub{font-size:9px;color:#b8beb2}
+.money-display{border-color:#d8bd9140;background:#171c17c9;color:#f0dfc1}
+.icon-button{width:40px;height:40px;border-radius:12px;background:#171b17c9;border-color:#ffffff35;box-shadow:0 5px 16px #0002}
+.icon-button:hover,.quick-menu button:hover{border-color:#d8bd91;background:#d8bd911a}
+.supplier-button{border:1px solid #f0dfc1;background:linear-gradient(135deg,#ead9b8,#cbb18a);box-shadow:0 5px 18px #0002}
+.interaction-card{
+  z-index:15;
+  border:1px solid rgba(226,210,183,.24);
+  border-radius:18px;
+  background:linear-gradient(145deg,rgba(31,36,31,.97),rgba(16,20,17,.97));
+  box-shadow:0 24px 70px #0008,inset 0 1px #ffffff0b;
+  backdrop-filter:blur(22px);
+}
+.interaction-card h2{font-size:20px;letter-spacing:-.4px}
+.interaction-card p{color:#c5c9bf;line-height:1.65}
+.close-card{width:30px;height:30px;display:grid;place-items:center;right:12px;top:12px;border:1px solid #ffffff18;border-radius:9px;background:#ffffff0a;color:#d9ded4;font-size:20px}
+.action-button{
+  min-height:41px;justify-content:center;padding:11px 15px;
+  border:1px solid #f1dfbd;border-radius:10px;
+  background:linear-gradient(135deg,#ead9b8,#cdb48f);
+  color:#22271f;box-shadow:0 6px 18px #0002;
+  transition:transform .15s ease,filter .15s ease;
+}
+.action-button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.action-button:active{transform:translateY(0)}
+.order-progress{height:5px;background:#ffffff19}
+.order-progress span{background:linear-gradient(90deg,#bda078,#f0dfbd)}
+.order-instruction{border-color:#d8bd912e;background:#d8bd910c}
+.inventory-panel{
+  border:1px solid #ffffff20;border-radius:14px;
+  background:rgba(18,23,19,.86);
+  box-shadow:0 12px 32px #0003;
+  backdrop-filter:blur(16px);
+}
+.inventory-item{border:1px solid #ffffff0b;background:linear-gradient(145deg,#ffffff0d,#ffffff05)}
+.inventory-item strong{color:#f1e4cb}
+.stock-warning{border-color:#d6a56a;background:rgba(54,39,24,.96);box-shadow:0 14px 35px #0005}
+.scale-target{border-color:#d8bd9150;background:#d8bd9112}
+.scale-target strong{color:#f0dfc1}
+.scale-input{outline:none;border-color:#ffffff2b;background:#0e120f}
+.scale-input:focus{border-color:#d8bd91;box-shadow:0 0 0 3px #d8bd9122}
+.phone-overlay{z-index:35;background:rgba(5,8,6,.68);backdrop-filter:blur(9px)}
+.phone-device{border-color:#62675f;background:linear-gradient(155deg,#202720,#111511);box-shadow:0 30px 100px #000b}
+.phone-app-grid button{transition:background .15s,border-color .15s,transform .15s}
+.phone-app-grid button:hover{border-color:#d8bd9170;background:#d8bd9112;transform:translateY(-1px)}
+.phone-greeting{background:linear-gradient(135deg,#4a5141,#252d24);border:1px solid #ffffff14}
+.main-menu-overlay{
+  z-index:80;
+  background:radial-gradient(ellipse at 72% 35%,rgba(174,146,103,.2),transparent 42%),linear-gradient(115deg,rgba(8,11,9,.96),rgba(15,19,15,.86));
+}
+.main-menu-panel{
+  border:1px solid rgba(216,189,145,.32);
+  border-radius:24px;
+  background:linear-gradient(150deg,rgba(37,44,36,.97),rgba(14,18,14,.98));
+  box-shadow:0 32px 110px #000b,inset 0 1px #ffffff12;
+}
+.main-menu-logo{
+  border-color:#d8bd9180;
+  border-radius:20px;
+  background:linear-gradient(145deg,#d8bd9126,#d8bd9108);
+  box-shadow:0 10px 32px #0003,inset 0 1px #ffffff14;
+}
+.main-menu-panel h1{letter-spacing:1.5px}
+.main-menu-actions button{min-height:47px;border-radius:11px;transition:transform .15s,border-color .15s,background .15s}
+.main-menu-actions button:hover{transform:translateY(-1px);border-color:#d8bd9170;background:#d8bd9115}
+.main-menu-actions .main-menu-primary:hover{background:#efdfc0}
+.settings-content,.settings-tabs button,.settings-layout{border-radius:10px}
+.settings-tabs button{padding:10px 9px}
+.settings-content{background:#0e120f66}
+.build-tag{opacity:.7}
+@media(max-width:700px){
+  .topbar{height:68px;padding-inline:12px}
+  .brand-mark{width:34px;height:34px;border-radius:10px}
+  .brand strong{font-size:10px;letter-spacing:1.2px}
+  .brand span{font-size:7px;letter-spacing:1.4px}
+  .top-status{padding:7px 8px;font-size:7px}
+  .left-hud,.right-hud{top:82px;min-width:108px;padding:9px 10px;border-radius:11px}
+  .left-hud strong,.right-hud strong{font-size:10px}
+  .hud-label{font-size:7px;letter-spacing:1.4px}
+  .hud-sub{font-size:8px}
+  .interaction-card{bottom:164px;right:10px;width:min(340px,calc(100vw - 20px));padding:16px;border-radius:15px;max-height:58vh;overflow:auto}
+  .interaction-card h2{font-size:17px}
+  .interaction-card p{font-size:11px}
+  .bottom-hint{bottom:166px;padding:9px 11px;border-radius:10px}
+  .inventory-panel{top:135px;right:10px;width:130px;max-height:20vh;padding:7px}
+  .inventory-item span{font-size:8px}
+  .inventory-item strong{font-size:10px}
+  .main-menu-panel{padding:28px 22px;border-radius:20px}
+  .main-menu-logo{width:54px;height:54px;margin:17px auto 13px}
+  .main-menu-subtitle{font-size:10px;margin:11px auto 20px}
+  .main-menu-actions button{min-height:44px}
+  .phone-device{border-width:4px;border-radius:29px}
+}
