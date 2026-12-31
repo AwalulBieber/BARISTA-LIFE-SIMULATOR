@@ -85,7 +85,8 @@ const targetInfo: Record<string, Target> = {
   scale: { id: "scale", label: "Timbangan digital", hint: "Timbang setiap bahan sesuai target resep sebelum digunakan." }
 };
 
-type Review = { id: number; customer: string; menu: string; rating: number; comment: string; day: number };\ntype GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; promoName?: string; promoSeconds?: number };
+type Review = { id: number; customer: string; menu: string; rating: number; comment: string; day: number };
+type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number> };
 
 function readGameSave(): GameSave | null {
   try {
@@ -123,7 +124,11 @@ export default function App() {
   const [revenue, setRevenue] = useState(loadedSave?.revenue ?? 0);
   const [expenses, setExpenses] = useState(loadedSave?.expenses ?? 0);
   const [servedCount, setServedCount] = useState(loadedSave?.servedCount ?? 0);
-  const [menuSales, setMenuSales] = useState<Record<string, number>>(loadedSave?.menuSales ?? {});\n  const [reviews, setReviews] = useState<Review[]>(loadedSave?.reviews ?? []);\n  const [promoName, setPromoName] = useState(loadedSave?.promoName ?? "");\n  const [promoSeconds, setPromoSeconds] = useState(loadedSave?.promoSeconds ?? 0);
+  const [menuSales, setMenuSales] = useState<Record<string, number>>(loadedSave?.menuSales ?? {});
+  const [reviews, setReviews] = useState<Review[]>(loadedSave?.reviews ?? []);
+  const [promoName, setPromoName] = useState(loadedSave?.promoName ?? "");
+  const [promoSeconds, setPromoSeconds] = useState(loadedSave?.promoSeconds ?? 0);
+  const [loyaltyVisits, setLoyaltyVisits] = useState<Record<string, number>>(loadedSave?.loyaltyVisits ?? {});
   const [scaleReading, setScaleReading] = useState("");
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
@@ -168,12 +173,12 @@ export default function App() {
   }, [gameMinute, openingTime, closingTime]);
 
   useEffect(() => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds };
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits };
     try {
       localStorage.setItem("barista-life-save-slot-1", JSON.stringify(save));
       setSaveNotice("Autosave aktif");
     } catch { setSaveNotice("Penyimpanan browser tidak tersedia"); }
-  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds]);
+  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits]);
 
   useEffect(() => {
     if (promoSeconds <= 0) {
@@ -198,7 +203,7 @@ export default function App() {
   const averageRating = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;
 
   const saveNow = () => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds };
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits };
     try {
       localStorage.setItem("barista-life-save-slot-1", JSON.stringify(save));
       setSaveNotice("Progress tersimpan");
@@ -508,12 +513,17 @@ export default function App() {
     };
     const handleAcceptOrder = (e: Event) => customerSystem.acceptOrder((e as CustomEvent<number>).detail);
     const handleServeOrder = (e: Event) => customerSystem.serveOrder((e as CustomEvent<number>).detail);
-    const handleShopStatus = (e: Event) => customerSystem.setOpen((e as CustomEvent<boolean>).detail);\n    const handlePromoBoost = (e: Event) => customerSystem.setSpawnMultiplier((e as CustomEvent<number>).detail);
+    const handleShopStatus = (e: Event) => customerSystem.setOpen((e as CustomEvent<boolean>).detail);
+    const handlePromoBoost = (e: Event) => customerSystem.setSpawnMultiplier((e as CustomEvent<number>).detail);
+    const handleLoyaltyUpdate = (e: Event) => customerSystem.rememberCustomer((e as CustomEvent<string>).detail);
+    Object.keys(loadedSave?.loyaltyVisits ?? {}).forEach(name => customerSystem.rememberCustomer(name));
     window.addEventListener("barista-target", handleTarget);
     window.addEventListener("barista-customer", handleCustomer);
     window.addEventListener("barista-accept-order", handleAcceptOrder);
     window.addEventListener("barista-serve-order", handleServeOrder);
-    window.addEventListener("barista-shop-status", handleShopStatus);\n    window.addEventListener("barista-promo-boost", handlePromoBoost);
+    window.addEventListener("barista-shop-status", handleShopStatus);
+    window.addEventListener("barista-promo-boost", handlePromoBoost);
+    window.addEventListener("barista-loyalty-update", handleLoyaltyUpdate);
     if (promoSeconds > 0) {
       const initialBoost = promoName === "Banner depan toko" ? 1.8 : promoName === "Promosi sosial" ? 1.5 : 1.35;
       customerSystem.setSpawnMultiplier(initialBoost);
@@ -529,7 +539,9 @@ export default function App() {
       window.removeEventListener("barista-customer", handleCustomer);
       window.removeEventListener("barista-accept-order", handleAcceptOrder);
       window.removeEventListener("barista-serve-order", handleServeOrder);
-      window.removeEventListener("barista-shop-status", handleShopStatus);\n      window.removeEventListener("barista-promo-boost", handlePromoBoost);
+      window.removeEventListener("barista-shop-status", handleShopStatus);
+      window.removeEventListener("barista-promo-boost", handlePromoBoost);
+      window.removeEventListener("barista-loyalty-update", handleLoyaltyUpdate);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
       renderer.domElement.removeEventListener("click", onCanvasClick);
       renderer.domElement.removeEventListener("touchstart", onTouchStart);
@@ -629,6 +641,9 @@ export default function App() {
               <div className="phone-balance"><small>Rating rata-rata · {reviews.length} ulasan</small><strong>{reviews.length ? averageRating.toFixed(1) + " / 5 ★" : "Belum ada rating"}</strong></div>
               <div className="phone-stat"><span>Pesanan selesai</span><b>{servedCount}</b></div>
               <div className="phone-stat"><span>Ulasan tercatat</span><b>{reviews.length}</b></div>
+              <div className="phone-stat"><span>Pelanggan langganan</span><b>{Object.values(loyaltyVisits).filter(count => count >= 2).length}</b></div>
+              <div className="loyalty-summary"><strong>PROGRAM LOYALITAS</strong><p>Pelanggan yang sudah berkunjung minimal 2 kali masuk daftar langganan.</p></div>
+              {Object.entries(loyaltyVisits).filter(([, count]) => count >= 2).sort((a,b) => b[1]-a[1]).slice(0, 8).map(([name, count]) => <div className="phone-stat" key={name}><span>★ {name}</span><b>{count} kunjungan</b></div>)}
               {reviews.length ? <div className="review-list">{reviews.slice().reverse().slice(0, 8).map(review => <div className="phone-post" key={review.id}><strong>{review.customer} · {"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</strong><p>{review.comment}</p><small>{review.menu} · Hari ke-{review.day}</small></div>)}</div> : <div className="phone-post"><strong>Belum ada ulasan masuk</strong><p>Ulasan akan tercatat otomatis setelah pesanan diselesaikan pelanggan.</p></div>}
             </>}
           </div>}
@@ -791,6 +806,8 @@ export default function App() {
             5: ["Enak banget, jadi menu favorit!", "Rasa dan penyajiannya mantap.", "Pengalaman ngopi yang menyenangkan."]
           };
           setReviews(value => [...value, { id: Date.now(), customer: activeOrder.name, menu: activeOrder.order, rating, comment: comments[rating][Math.floor(Math.random() * comments[rating].length)], day: dayNumber }].slice(-40));
+          setLoyaltyVisits(value => ({ ...value, [activeOrder.name]: (value[activeOrder.name] ?? 0) + 1 }));
+          window.dispatchEvent(new CustomEvent("barista-loyalty-update", { detail: activeOrder.name }));
           setHint("Pesanan diserahkan. Pelanggan menuju meja.");
           setActiveOrder(null);
         }}><Coffee size={16} /> SERAHKAN PESANAN</button>}
