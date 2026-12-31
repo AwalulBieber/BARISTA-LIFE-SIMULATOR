@@ -10,6 +10,14 @@ type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavor
 type RecipeStep = { station: "grinder" | "counter" | "espresso"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
 type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[] };
 type SupplierItem = { key: IngredientKey; pack: number; price: number };
+const menuPrices: Record<string, number> = {
+  "Es Kopi Susu": 18000, "Kopi Susu Gula Aren": 20000, "Vanilla Latte": 22000, "Caramel Latte": 22000,
+  "Hazelnut Latte": 22000, "Butterscotch Latte": 23000, "Tiramisu Latte": 23000, Mocha: 22000,
+  Cappuccino: 20000, "Cafe Latte": 20000, "Flat White": 20000, "Iced Latte": 19000,
+  Americano: 15000, "Iced Americano": 16000, "Long Black": 15000, "Matcha Latte": 22000,
+  "Iced Chocolate": 20000, "Hot Chocolate": 19000, "Hazelnut Chocolate": 22000, "Taro Latte": 20000,
+  "Red Velvet": 20000, "Thai Tea": 16000, "Lemon Tea": 14000, "Strawberry Milk": 19000, "Milk Tea": 16000
+};
 const supplierItems: SupplierItem[] = [
   { key: "beans", pack: 1000, price: 145000 }, { key: "milk", pack: 1000, price: 22000 },
   { key: "water", pack: 5000, price: 9000 }, { key: "ice", pack: 1000, price: 6000 },
@@ -87,6 +95,11 @@ export default function App() {
   const [money, setMoney] = useState(50000000);
   const [supplierOpen, setSupplierOpen] = useState(false);
   const [supplierMessage, setSupplierMessage] = useState("");
+  const [reportOpen, setReportOpen] = useState(false);
+  const [revenue, setRevenue] = useState(0);
+  const [expenses, setExpenses] = useState(0);
+  const [servedCount, setServedCount] = useState(0);
+  const [menuSales, setMenuSales] = useState<Record<string, number>>({});
   const [scaleReading, setScaleReading] = useState("");
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
@@ -450,7 +463,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span></div></div>
         <div className="top-status"><span className="live-dot" /> RUKO BARU <i /> DAY 01</div>
-        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="supplier-button" onClick={() => setSupplierOpen(true)}>SUPPLIER</button><button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div>
+        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="supplier-button" onClick={() => setReportOpen(true)}>LAPORAN</button><button className="supplier-button" onClick={() => setSupplierOpen(true)}>SUPPLIER</button><button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div>
       </header>
       <div className="crosshair" />
       <div className="left-hud"><span className="hud-label">LOKASI</span><strong>RUKO KOSONG</strong><span className="hud-sub">Persiapan coffee shop</span></div>
@@ -465,6 +478,21 @@ export default function App() {
         <button className="look-button" onClick={startLook}><RotateCcw size={17} /> {freeLook ? "SELESAI" : "KAMERA"}</button>
       </div>
 
+      {reportOpen && <div className="interaction-card report-card">
+        <button className="close-card" onClick={() => setReportOpen(false)}>×</button>
+        <span className="hud-label">KEUANGAN USAHA · DAY 01</span>
+        <h2>Laporan operasional</h2>
+        <div className="report-grid">
+          <div><span>Pendapatan penjualan</span><strong>Rp {revenue.toLocaleString("id-ID")}</strong></div>
+          <div><span>Belanja bahan</span><strong>Rp {expenses.toLocaleString("id-ID")}</strong></div>
+          <div><span>Penjualan selesai</span><strong>{servedCount} pesanan</strong></div>
+          <div><span>Saldo kas</span><strong>Rp {money.toLocaleString("id-ID")}</strong></div>
+        </div>
+        <div className="report-profit"><span>Selisih penjualan - belanja bahan</span><strong className={revenue-expenses>=0?"positive":"negative"}>Rp {(revenue-expenses).toLocaleString("id-ID")}</strong></div>
+        <span className="hud-label report-subtitle">MENU TERJUAL</span>
+        {Object.keys(menuSales).length ? <div className="report-sales">{Object.entries(menuSales).sort((a,b)=>b[1]-a[1]).map(([name,count])=><div key={name}><span>{name}</span><strong>{count} cup</strong></div>)}</div> : <p>Belum ada pesanan yang diselesaikan.</p>}
+        <p className="report-note">Laporan ini menghitung transaksi dan pembelian sejak sesi permainan dimulai. Biaya listrik, air, dan perawatan mesin belum aktif.</p>
+      </div>}
       {supplierOpen && <div className="interaction-card supplier-card">
         <button className="close-card" onClick={() => setSupplierOpen(false)}>×</button>
         <span className="hud-label">SUPPLIER · TOKO BAHAN</span>
@@ -475,6 +503,7 @@ export default function App() {
             <div><strong>{ingredientNames[item.key]}</strong><small>{item.pack} {item.key === "milk" || item.key === "water" || item.key.toLowerCase().includes("syrup") ? "ml" : "g"} / pack</small></div>
             <div className="supplier-buy"><b>Rp {item.price.toLocaleString("id-ID")}</b><button disabled={money < item.price} onClick={() => {
               setMoney((value) => value - item.price);
+              setExpenses((value) => value + item.price);
               setInventory((prev) => ({ ...prev, [item.key]: prev[item.key] + item.pack }));
               setSupplierMessage(item.key + " berhasil dibeli. Stok bertambah.");
             }}>BELI</button></div>
@@ -576,6 +605,11 @@ export default function App() {
         <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>
         {activeOrder.step < activeOrder.steps.length ? <p className="order-instruction">Gunakan: <strong>{activeOrder.steps[activeOrder.step]?.label}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-serve-order", { detail: activeOrder.id }));
+          const sale = menuPrices[activeOrder.order] ?? 15000;
+          setRevenue((value) => value + sale);
+          setMoney((value) => value + sale);
+          setServedCount((value) => value + 1);
+          setMenuSales((value) => ({ ...value, [activeOrder.order]: (value[activeOrder.order] ?? 0) + 1 }));
           setHint("Pesanan diserahkan. Pelanggan menuju meja.");
           setActiveOrder(null);
         }}><Coffee size={16} /> SERAHKAN PESANAN</button>}
