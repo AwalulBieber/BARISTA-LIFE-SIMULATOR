@@ -564,6 +564,7 @@ export default function App() {
     let currentWeather: "Cerah" | "Mendung" | "Hujan" = "Cerah";
     let currentGameMinute = 480;
     const interiorLampMaterial = new THREE.MeshStandardMaterial({ color: "#f4dfaa", emissive: "#f4b94f", emissiveIntensity: 0.15, roughness: 0.35 });
+    const streetLampLights: THREE.PointLight[] = [];
     const lampLights = [-3.2, 0, 3.2].map((x) => {
       const fixture = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), interiorLampMaterial);
       fixture.position.set(x, 3.95, -0.4);
@@ -588,6 +589,7 @@ export default function App() {
       sun.color.set(night ? "#899bc4" : dawn || dusk ? "#ffc18a" : "#fff0d7");
       sun.position.set(dusk ? 5 : -4, night ? 4 : 8, 5);
       lampLights.forEach((light) => { light.intensity = night ? 1.9 : dawn || dusk ? 0.75 : 0; });
+      streetLampLights.forEach((light) => { light.intensity = night ? 1.15 : dawn || dusk ? 0.35 : 0; });
       interiorLampMaterial.emissiveIntensity = night ? 1.8 : dawn || dusk ? 0.8 : 0.15;
     };
     const applyWeather = (event: Event | "Cerah" | "Mendung" | "Hujan") => {
@@ -669,11 +671,11 @@ export default function App() {
 
     const mat = (color: string, roughness = 0.78, metalness = 0) =>
       new THREE.MeshStandardMaterial({ color, roughness, metalness });
-    const floorMat = mat("#b5aa98");
-    const wallMat = mat("#e6e2d8");
-    const darkMat = mat("#272a27");
-    const woodMat = mat("#76543a");
-    const metalMat = mat("#aeb5b1", 0.32, 0.75);
+    const floorMat = mat("#b5aa98", 0.9);
+    const wallMat = mat("#e6e2d8", 0.94);
+    const darkMat = mat("#272a27", 0.72);
+    const woodMat = mat("#76543a", 0.82);
+    const metalMat = mat("#aeb5b1", 0.28, 0.68);
     const glassMat = new THREE.MeshStandardMaterial({ color: "#9db9b5", roughness: 0.16, metalness: 0.1, transparent: true, opacity: 0.35 });
 
     const addBox = (name: string, x: number, y: number, z: number, w: number, h: number, d: number, material: THREE.Material, target?: string) => {
@@ -758,8 +760,10 @@ export default function App() {
     for (const x of [-16, -5, 5, 16]) {
       addCylinder("streetlight-pole", x, 2.0, 10.1, .045, .065, 4, mat("#444a45", .4, .55));
       addBox("streetlight-arm", x + .45, 3.9, 10.1, .9, .07, .07, mat("#444a45", .4, .55));
-      const streetLamp = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 8), new THREE.MeshStandardMaterial({ color: "#f5dfaa", emissive: "#f5c46a", emissiveIntensity: .45 }));
+      const streetLamp = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 8), new THREE.MeshStandardMaterial({ color: "#f5dfaa", emissive: "#f5c46a", emissiveIntensity: .45, roughness: .3 }));
       streetLamp.position.set(x + .85, 3.82, 10.1); scene.add(streetLamp);
+      const streetLight = new THREE.PointLight("#ffd99b", 0, 8, 1.8);
+      streetLight.position.set(x + .85, 3.65, 10.1); scene.add(streetLight); streetLampLights.push(streetLight);
     }
     const waypointMarker = new THREE.Group();
     const waypointBeam = new THREE.Mesh(new THREE.CylinderGeometry(.08, .16, 3.2, 10), new THREE.MeshBasicMaterial({ color: "#f0c36a", transparent: true, opacity: .28 }));
