@@ -1193,6 +1193,7 @@ export default function App() {
     interactionMarker.visible = false;
     scene.add(interactionMarker);
     let hoveredTarget: THREE.Object3D | null = null;
+    let interactionMarkerBaseScale = 1;
     const updateInteractionMarker = (clientX: number, clientY: number) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -1207,7 +1208,8 @@ export default function App() {
         const size = bounds.getSize(new THREE.Vector3());
         interactionMarker.position.set(center.x, 0.035, center.z);
         const radius = THREE.MathUtils.clamp(Math.max(size.x, size.z) * 0.62, 0.28, 1.15);
-        interactionMarker.scale.setScalar(radius / 0.42);
+        interactionMarkerBaseScale = radius / 0.42;
+        interactionMarker.scale.setScalar(interactionMarkerBaseScale);
       }
     };
     const onPointerMove = (event: PointerEvent) => updateInteractionMarker(event.clientX, event.clientY);
@@ -1311,7 +1313,7 @@ export default function App() {
       if (interactionMarker.visible) {
         interactionMarker.rotation.z += delta * 0.45;
         const markerPulse = 1 + Math.sin(time * 0.004) * 0.045;
-        interactionMarker.scale.multiplyScalar(markerPulse);
+        interactionMarker.scale.setScalar(interactionMarkerBaseScale * markerPulse);
         (interactionMarker.material as THREE.MeshBasicMaterial).opacity = 0.58 + (Math.sin(time * 0.004) + 1) * 0.1;
       }
       if (frame % 12 === 0) window.dispatchEvent(new CustomEvent("barista-player-position", { detail: { x: camera.position.x, z: camera.position.z } }));
@@ -1546,6 +1548,7 @@ export default function App() {
       window.removeEventListener("barista-loyalty-update", handleLoyaltyUpdate);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
       renderer.domElement.removeEventListener("click", onCanvasClick);
+      renderer.domElement.removeEventListener("pointermove", onPointerMove);
       renderer.domElement.removeEventListener("touchstart", onTouchStart);
       renderer.domElement.removeEventListener("touchmove", onTouchMove);
       renderer.domElement.removeEventListener("touchend", onTouchEnd);
