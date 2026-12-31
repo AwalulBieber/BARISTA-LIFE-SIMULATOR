@@ -113,7 +113,7 @@ export default function App() {
   const [operationsOpen, setOperationsOpen] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
-  const [phoneTab, setPhoneTab] = useState<"home" | "bank" | "calendar" | "map" | "social" | "reviews">("home");
+  const [phoneTab, setPhoneTab] = useState<"home" | "bank" | "calendar" | "map" | "social" | "reviews" | "inventory">("home");
   const [shopOpen, setShopOpen] = useState(true);
   const [openingTime, setOpeningTime] = useState(loadedSave?.openingTime ?? "08:00");
   const [closingTime, setClosingTime] = useState(loadedSave?.closingTime ?? "22:00");
@@ -727,6 +727,7 @@ export default function App() {
             <div className="phone-greeting"><span>DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</span><h2>Selamat bekerja!</h2><p>Kelola coffee shop dari satu perangkat.</p></div>
             <div className="phone-app-grid">
               <button onClick={() => setPhoneTab("bank")}><Wallet/><strong>Bank</strong><small>Saldo & transaksi</small></button>
+              <button onClick={() => setPhoneTab("inventory")}><Store/><strong>Stok bahan</strong><small>Persediaan bahan baku</small></button>
               <button onClick={() => setPhoneTab("calendar")}><CalendarDays/><strong>Kalender</strong><small>Jadwal usaha</small></button>
               <button onClick={() => setPhoneTab("map")}><MapPin/><strong>Peta</strong><small>Kota & tujuan</small></button>
               <button onClick={() => setPhoneTab("social")}><Instagram/><strong>Sosial media</strong><small>Promosi toko</small></button>
@@ -736,6 +737,12 @@ export default function App() {
           </>}
           {phoneTab !== "home" && <div className="phone-page">
             <button className="phone-back" onClick={() => setPhoneTab("home")}>← KEMBALI</button>
+            {phoneTab === "inventory" && <>
+              <span className="hud-label">PERSEDIAAN TOKO</span><h2>Stok bahan</h2>
+              <div className="phone-balance"><small>Total jenis bahan</small><strong>12 bahan</strong></div>
+              {(["beans","milk","water","ice","sugarSyrup","flavorSyrup","chocolate","matcha","tea","taro","redVelvet","strawberrySyrup"] as IngredientKey[]).map(key => <div className="phone-stat" key={key}><span>{ingredientNames[key]}</span><b>{inventory[key].toLocaleString("id-ID")}</b></div>)}
+              <p className="report-note">Stok berkurang saat bahan digunakan dalam proses pembuatan minuman.</p>
+            </>}
             {phoneTab === "bank" && <>
               <span className="hud-label">BANK DIGITAL</span><h2>Rekening usaha</h2>
               <div className="phone-balance"><small>Saldo tersedia</small><strong>Rp {money.toLocaleString("id-ID")}</strong></div>
@@ -920,11 +927,6 @@ export default function App() {
         }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "grinder" ? "GRINDER" : "AREA BARISTA"}</button>}
       </div>}
       {stockNotice && <div className="stock-warning"><strong>STOK BAHAN KURANG</strong><span>{stockNotice}</span></div>}
-      <div className="inventory-panel">
-        <span className="hud-label">STOK BAHAN</span>
-        <div className="inventory-grid">
-          {(["beans","milk","water","ice","sugarSyrup","flavorSyrup","chocolate","matcha","tea","taro","redVelvet","strawberrySyrup"] as IngredientKey[]).map((key) => <div className="inventory-item" key={key}><span>{ingredientNames[key]}</span><strong>{inventory[key]}</strong></div>)}
-        </div>
       </div>
       {activeOrder && <div className="interaction-card order-card">
         <button className="close-card" onClick={() => setActiveOrder(null)}>×</button>
