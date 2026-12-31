@@ -760,6 +760,27 @@ export default function App() {
       }
     }
 
+    // Small tabletop service station: cup stand, straw jar, napkins and condiments.
+    const cupStandBase = addCylinder("table-cup-stand-base", 2.72, 1.045, -1.0, 0.19, 0.19, 0.055, darkMat);
+    const cupStandPole = addCylinder("table-cup-stand-pole", 2.72, 1.18, -1.0, 0.025, 0.025, 0.22, metalMat);
+    const cupStandTop = addCylinder("table-cup-stand-top", 2.72, 1.31, -1.0, 0.17, 0.17, 0.045, metalMat);
+    for (let i = 0; i < 3; i++) {
+      const cup = addCylinder("stacked-paper-cup", 2.72, 1.37 + i * 0.075, -1.0, 0.105, 0.12, 0.075, mat("#f0eee5"));
+      cup.rotation.x = Math.PI;
+    }
+    addCylinder("straw-holder", 3.62, 1.13, -1.28, 0.12, 0.14, 0.22, mat("#b8aa8d"));
+    for (let i = 0; i < 5; i++) {
+      const straw = addCylinder("table-straw", 3.55 + (i % 3) * 0.055, 1.31, -1.34 + Math.floor(i / 3) * 0.055, 0.009, 0.009, 0.34, mat(i % 2 ? "#d8bd91" : "#eee9dd"));
+      straw.rotation.z = (i - 2) * 0.07;
+    }
+    addRounded("napkin-holder-base", 3.58, 1.055, -0.72, 0.28, 0.07, 0.22, 0.035, darkMat);
+    addRounded("napkin-stack", 3.58, 1.115, -0.72, 0.23, 0.055, 0.17, 0.025, mat("#f2eee4"));
+    addRounded("napkin-holder-arch", 3.58, 1.19, -0.72, 0.25, 0.12, 0.035, 0.015, metalMat);
+    addCylinder("sugar-jar", 2.92, 1.14, -0.55, 0.09, 0.09, 0.2, mat("#d7d0bd"));
+    addCylinder("sugar-jar-lid", 2.92, 1.25, -0.55, 0.095, 0.095, 0.035, metalMat);
+    addCylinder("syrup-bottle", 3.2, 1.16, -0.55, 0.065, 0.075, 0.23, mat("#81543a"));
+    addCylinder("syrup-bottle-cap", 3.2, 1.29, -0.55, 0.035, 0.035, 0.045, darkMat);
+    //
     // Decorative plant.
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.42, 16), mat("#b9a58d"));
     pot.position.set(-4.7, 0.2, -4.7);
@@ -938,30 +959,45 @@ export default function App() {
     };
     renderer.domElement.addEventListener("click", onCanvasClick);
 
-    let dragging = false;
+    let lookTouchId: number | null = null;
     let lastX = 0;
     let lastY = 0;
     const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length !== 1) return;
-      dragging = true;
-      lastX = e.touches[0].clientX;
-      lastY = e.touches[0].clientY;
+      const rect = renderer.domElement.getBoundingClientRect();
+      // Track a dedicated right-side finger; left joystick touches never steal camera control.
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const touch = e.changedTouches[i];
+        if (touch.clientX >= rect.left + rect.width * 0.42 && lookTouchId === null) {
+          lookTouchId = touch.identifier;
+          lastX = touch.clientX;
+          lastY = touch.clientY;
+        }
+      }
     };
     const onTouchMove = (e: TouchEvent) => {
-      if (!dragging || freeLookRef.current || e.touches.length !== 1) return;
-      const x = e.touches[0].clientX;
-      const y = e.touches[0].clientY;
-      const rect = renderer.domElement.getBoundingClientRect();
-      if (x < rect.left + rect.width * 0.42) return;
+      if (lookTouchId === null) return;
+      let lookTouch: Touch | null = null;
+      for (let i = 0; i < e.touches.length; i++) {
+        if (e.touches[i].identifier === lookTouchId) { lookTouch = e.touches[i]; break; }
+      }
+      if (!lookTouch) return;
+      const x = lookTouch.clientX;
+      const y = lookTouch.clientY;
       yaw -= (x - lastX) * 0.004 * cameraSensitivityRef.current;
       pitch -= (y - lastY) * 0.004 * cameraSensitivityRef.current * (invertCameraRef.current ? -1 : 1);
       pitch = THREE.MathUtils.clamp(pitch, -1.15, 1.15);
       lastX = x; lastY = y;
     };
-    const onTouchEnd = () => { dragging = false; };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (lookTouchId === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === lookTouchId) { lookTouchId = null; break; }
+      }
+    };
     renderer.domElement.addEventListener("touchstart", onTouchStart, { passive: true });
     renderer.domElement.addEventListener("touchmove", onTouchMove, { passive: true });
-    renderer.domElement.addEventListener("touchend", onTouchEnd);
+    renderer.domElement.addEventListener("touchend", onTouchEnd, { passive: true });
+    renderer.domElement.addEventListener("touchcancel", onTouchEnd, { passive: true });
 
     let frame = 0;
     let previousTime = 0;
