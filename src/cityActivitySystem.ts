@@ -138,7 +138,7 @@ export function createCityActivitySystem(scene: THREE.Scene) {
           person.root.position.y = person.activity === "rider" ? 0 : Math.sin(person.phase * .45) * .012;
           if (person.activity === "chat") {
             const gesture = Math.sin(person.phase * .8);
-            person.root.rotation.y += gesture * dt * .12;
+            person.root.rotation.y = (person.root.position.x < -4.9 ? Math.PI / 2 : -Math.PI / 2) + gesture * .12;
             person.arms[0].rotation.x = -.35 + Math.max(0, gesture) * .42;
             person.arms[1].rotation.x = -.25 + Math.max(0, -gesture) * .38;
             person.legs.forEach(leg => { leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0, dt * 4); });
