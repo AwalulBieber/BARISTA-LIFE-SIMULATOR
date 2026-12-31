@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { createCustomerSystem } from "./customerSystem";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, VolumeX } from "lucide-react";
 
@@ -179,6 +180,8 @@ export default function App() {
       addBox("lamp", x, 3.95, -1.5, 0.55, 0.08, 0.55, mat("#f2dfb8", 0.4));
     }
 
+    const customerSystem = createCustomerSystem(scene);
+
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const clickable: THREE.Object3D[] = [];
@@ -246,8 +249,12 @@ export default function App() {
     renderer.domElement.addEventListener("touchend", onTouchEnd);
 
     let frame = 0;
-    const animate = () => {
+    let previousTime = 0;
+    const animate = (time = 0) => {
       frame = requestAnimationFrame(animate);
+      const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
+      previousTime = time;
+      customerSystem.update(delta);
       const j = joystickRef.current;
       forward = (keys.has("w") ? 1 : 0) - (keys.has("s") ? 1 : 0) - j.y;
       side = (keys.has("d") ? 1 : 0) - (keys.has("a") ? 1 : 0) + j.x;
@@ -286,6 +293,7 @@ export default function App() {
       renderer.domElement.removeEventListener("touchstart", onTouchStart);
       renderer.domElement.removeEventListener("touchmove", onTouchMove);
       renderer.domElement.removeEventListener("touchend", onTouchEnd);
+      customerSystem.dispose();
       renderer.dispose();
       mount.removeChild(renderer.domElement);
     };
