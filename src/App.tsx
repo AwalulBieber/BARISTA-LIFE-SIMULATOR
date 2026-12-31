@@ -1581,8 +1581,10 @@ export default function App() {
       {stockNotice && <div className="stock-warning"><strong>STOK BAHAN KURANG</strong><span>{stockNotice}</span></div>}
       {activeOrder && <div className="interaction-card order-card">
         <button className="close-card" onClick={() => { window.dispatchEvent(new CustomEvent("barista-cancel-order", { detail: activeOrder.id })); setActiveOrder(null); }}>×</button>
-        <span className="hud-label">PESANAN AKTIF · {activeOrder.name}</span>
+        <span className="hud-label">TIKET {activeOrder.ticket} · PESANAN AKTIF</span>
         <h2>{activeOrder.order}</h2>
+        <div className="order-customer-line"><span>Pelanggan</span><strong>{activeOrder.name}</strong></div>
+        <div className="order-customer-line"><span>Harga menu</span><strong>Rp {(menuPrices[activeOrder.order] ?? 15000).toLocaleString("id-ID")}</strong></div>
         {activeOrder.step === 0 && (activeOrder.order.startsWith("Indomie") || activeOrder.order === "Roti Bakar") && <div className="topping-picker"><strong>TOPPING OPSIONAL</strong><div className="topping-options">{(activeOrder.order === "Roti Bakar" ? toastToppingOptions : toppingOptions).map(item => <button key={item.id} className={activeOrder.toppings.includes(item.id) ? "selected" : ""} onClick={() => { const next = activeOrder.toppings.includes(item.id) ? activeOrder.toppings.filter(id => id !== item.id) : [...activeOrder.toppings, item.id]; setActiveOrder({ ...activeOrder, toppings: next, steps: buildOrderSteps(activeOrder.order, next), weighed: [] }); }}>{item.label} · +Rp{item.price.toLocaleString("id-ID")}</button>)}</div><small>Pilih topping sebelum mulai memasak. Semua topping wajib ditimbang.</small></div>}
         <p>{(activeOrder.steps[activeOrder.step]?.instruction ?? "Pesanan siap diserahkan ke pelanggan.")}</p>
         {Object.entries(activeOrder.steps[activeOrder.step]?.ingredients ?? {}).length > 0 && <div className="recipe-ingredient-list">
