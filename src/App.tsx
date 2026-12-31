@@ -247,7 +247,7 @@ export default function App() {
   const saveNow = (slot = activeSaveSlot) => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
     try {
-      localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
+      localStorage.setItem(`barista-life-save-slot-${slot}`, JSON.stringify(save));
       setSaveNotice("Progress tersimpan");
     } catch { setSaveNotice("Gagal menyimpan di browser"); }
   };
