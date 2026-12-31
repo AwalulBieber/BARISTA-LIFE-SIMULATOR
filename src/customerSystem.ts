@@ -202,7 +202,10 @@ export function createCustomerSystem(scene: THREE.Scene) {
         } else {
           diff.normalize();
           c.root.position.addScaledVector(diff, c.speed * dt);
-          c.root.rotation.y = Math.atan2(diff.x, diff.z);
+          const facing = Math.atan2(diff.x, diff.z);
+          const turnDelta = Math.atan2(Math.sin(facing - c.root.rotation.y), Math.cos(facing - c.root.rotation.y));
+          c.root.rotation.y += turnDelta * Math.min(1, dt * 7);
+          c.head.rotation.z = Math.sin(c.bob * 0.5) * 0.025;
           c.legs[0].rotation.x = Math.sin(c.bob) * 0.65;
           c.legs[1].rotation.x = -Math.sin(c.bob) * 0.65;
           c.arms[0].rotation.x = -Math.sin(c.bob) * 0.45;
