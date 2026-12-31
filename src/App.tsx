@@ -514,6 +514,10 @@ export default function App() {
     window.addEventListener("barista-accept-order", handleAcceptOrder);
     window.addEventListener("barista-serve-order", handleServeOrder);
     window.addEventListener("barista-shop-status", handleShopStatus);\n    window.addEventListener("barista-promo-boost", handlePromoBoost);
+    if (promoSeconds > 0) {
+      const initialBoost = promoName === "Banner depan toko" ? 1.8 : promoName === "Promosi sosial" ? 1.5 : 1.35;
+      customerSystem.setSpawnMultiplier(initialBoost);
+    }
 
     return () => {
       cancelAnimationFrame(frame);
