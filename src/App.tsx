@@ -1412,17 +1412,25 @@ export default function App() {
       }
       const moving = direction.lengthSq() > 0.001;
       const walkSway = moving ? Math.sin(playerWalkPhase) : 0;
-      playerView.position.y = moving ? Math.abs(Math.sin(playerWalkPhase * 2)) * 0.018 : 0;
+      const stepBounce = moving ? Math.abs(Math.sin(playerWalkPhase * 2)) : 0;
+      // Gentle first-person body motion keeps movement readable without making the camera uncomfortable.
+      playerView.position.y = moving ? stepBounce * 0.018 : 0;
       playerView.position.x = moving ? Math.sin(playerWalkPhase) * 0.012 : 0;
       arms.forEach((arm, index) => {
         const sideSign = index === 0 ? -1 : 1;
-        const reach = playerActionPulse > 0 ? Math.sin((1 - playerActionPulse) * Math.PI) : 0;
-        arm.rotation.x = walkSway * 0.12 + reach * 0.72;
-        arm.rotation.z = sideSign * (-0.48 + walkSway * 0.08 - reach * 0.12);
-        hands[index].rotation.x = reach * 0.45;
+        const actionProgress = playerActionPulse > 0 ? Math.sin((1 - playerActionPulse) * Math.PI) : 0;
+        const dominantReach = index === 1 ? 1 : 0.62;
+        const workMotion = actionProgress * dominantReach;
+        const idleSway = Math.sin(time * 0.0018 + index * 0.8) * 0.012;
+        arm.rotation.x = walkSway * 0.12 + idleSway + workMotion * 0.72;
+        arm.rotation.z = sideSign * (-0.48 + walkSway * 0.08 - workMotion * 0.12);
+        arm.rotation.y = sideSign * (moving ? walkSway * 0.045 : 0) + workMotion * (stationAnimation === "latte-art" ? 0.1 : 0.035);
+        hands[index].rotation.x = workMotion * 0.45 + walkSway * 0.035;
+        hands[index].rotation.z = sideSign * workMotion * 0.08;
       });
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
+      camera.rotation.z = moving ? Math.sin(playerWalkPhase) * 0.006 : 0;
       renderer.render(scene, camera);
     };
     animate();
