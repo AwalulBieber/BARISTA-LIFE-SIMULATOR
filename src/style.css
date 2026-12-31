@@ -209,3 +209,6 @@ button{font:inherit}
 .game-shell .topbar,.game-shell .left-hud,.game-shell .right-hud,.game-shell .bottom-hint,.game-shell .controls-note,.game-shell .interaction-card,.game-shell .phone-device{font-size:calc(1em * var(--ui-scale))}
 .game-shell .interaction-card h2{font-size:calc(19px * var(--ui-scale))}
 .game-shell .interaction-card p{font-size:calc(12px * var(--ui-scale))}
+
+.settings-content .settings-reset{width:100%;margin-top:12px;padding:9px;border:1px solid #ffffff24;border-radius:7px;background:#252a24;color:#e8e9e2;font-size:9px;letter-spacing:.7px;cursor:pointer}
+.settings-content .settings-reset:hover{background:#343b32;border-color:#d8bd91}
