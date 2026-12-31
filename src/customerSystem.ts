@@ -113,6 +113,7 @@ function makeCustomer(name: string, index: number) {
 
   const label = makeLabel(name);
   root.add(label);
+  root.userData.label = label;
   return { root, phone, cup, torso, head, legs, arms };
 }
 
