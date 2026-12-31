@@ -1580,6 +1580,14 @@ export default function App() {
         <h2>{activeOrder.order}</h2>
         {activeOrder.step === 0 && (activeOrder.order.startsWith("Indomie") || activeOrder.order === "Roti Bakar") && <div className="topping-picker"><strong>TOPPING OPSIONAL</strong><div className="topping-options">{(activeOrder.order === "Roti Bakar" ? toastToppingOptions : toppingOptions).map(item => <button key={item.id} className={activeOrder.toppings.includes(item.id) ? "selected" : ""} onClick={() => { const next = activeOrder.toppings.includes(item.id) ? activeOrder.toppings.filter(id => id !== item.id) : [...activeOrder.toppings, item.id]; setActiveOrder({ ...activeOrder, toppings: next, steps: buildOrderSteps(activeOrder.order, next), weighed: [] }); }}>{item.label} · +Rp{item.price.toLocaleString("id-ID")}</button>)}</div><small>Pilih topping sebelum mulai memasak. Semua topping wajib ditimbang.</small></div>}
         <p>{(activeOrder.steps[activeOrder.step]?.instruction ?? "Pesanan siap diserahkan ke pelanggan.")}</p>
+        {Object.entries(activeOrder.steps[activeOrder.step]?.ingredients ?? {}).length > 0 && <div className="recipe-ingredient-list">
+          <span>TAKARAN RESEP · TAHAP INI</span>
+          {Object.entries(activeOrder.steps[activeOrder.step]?.ingredients ?? {}).map(([key, amount]) => {
+            const weighed = activeOrder.weighed.includes(activeOrder.step + ":" + key);
+            const unit = key === "milk" || key.toLowerCase().includes("syrup") || key === "water" ? "ml" : "g";
+            return <div key={key}><span>{ingredientNames[key as IngredientKey]}</span><strong>{amount} {unit}</strong><em className={weighed ? "is-weighed" : ""}>{weighed ? "TERTIMBANG" : "BELUM"}</em></div>;
+          })}
+        </div>}
         <div className="order-progress"><span style={{width: ((activeOrder.step + 1) / (activeOrder.steps.length + 1) * 100) + "%"}} /></div>
         <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>
         <div className="order-quality"><span>KUALITAS TAKARAN</span><strong>{activeOrder.qualityScore}%</strong><i><b style={{ width: activeOrder.qualityScore + "%" }} /></i></div>
