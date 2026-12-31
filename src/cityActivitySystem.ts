@@ -1,0 +1,128 @@
+import * as THREE from "three";
+
+type Pedestrian = {
+  root: THREE.Group;
+  legs: THREE.Group[];
+  arms: THREE.Group[];
+  originZ: number;
+  direction: 1 | -1;
+  speed: number;
+  phase: number;
+  idle: boolean;
+};
+
+const skinTones = ["#b87955", "#d49a75", "#9b6549", "#e0ad88"];
+const shirts = ["#304b59", "#6c8069", "#a66c4c", "#ded7c9", "#6b526e", "#303332"];
+const trousers = ["#252b35", "#454a4d", "#655b50", "#263b37"];
+
+function makePedestrian(index: number, idle = false): Pedestrian {
+  const root = new THREE.Group();
+  const skin = new THREE.MeshStandardMaterial({ color: skinTones[index % skinTones.length], roughness: .9 });
+  const shirt = new THREE.MeshStandardMaterial({ color: shirts[(index * 3) % shirts.length], roughness: .92 });
+  const pants = new THREE.MeshStandardMaterial({ color: trousers[(index * 2) % trousers.length], roughness: .95 });
+  const hair = new THREE.MeshStandardMaterial({ color: index % 2 ? "#332820" : "#24201d", roughness: 1 });
+  const shoe = new THREE.MeshStandardMaterial({ color: "#242523", roughness: .9 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.22, .42, 4, 8), shirt);
+  torso.position.y = 1.15;
+  root.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.19, 12, 10), skin);
+  head.position.y = 1.65;
+  root.add(head);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(.195, 12, 8, 0, Math.PI * 2, 0, Math.PI * .55), hair);
+  cap.position.y = 1.72;
+  root.add(cap);
+  const legs: THREE.Group[] = [];
+  const arms: THREE.Group[] = [];
+  for (const x of [-.105, .105]) {
+    const leg = new THREE.Group();
+    leg.position.set(x, .82, 0);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(.085, .34, 3, 7), pants);
+    thigh.position.y = -.22;
+    leg.add(thigh);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(.13, .09, .24), shoe);
+    foot.position.set(0, -.47, .045);
+    leg.add(foot);
+    root.add(leg);
+    legs.push(leg);
+  }
+  for (const x of [-.29, .29]) {
+    const arm = new THREE.Group();
+    arm.position.set(x, 1.36, 0);
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(.065, .31, 3, 7), shirt);
+    sleeve.position.y = -.18;
+    arm.add(sleeve);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 7), skin);
+    hand.position.y = -.39;
+    arm.add(hand);
+    root.add(arm);
+    arms.push(arm);
+  }
+  return { root, legs, arms, originZ: 0, direction: 1, speed: .55 + (index % 3) * .12, phase: index * 1.7, idle };
+}
+
+export function createCityActivitySystem(scene: THREE.Scene) {
+  const pedestrians: Pedestrian[] = [];
+  const walkers = [
+    { x: -5.7, z: 13, direction: 1 as const },
+    { x: 5.7, z: 37, direction: -1 as const },
+    { x: -6.2, z: 39, direction: -1 as const },
+    { x: 6.2, z: 14, direction: 1 as const }
+  ];
+  walkers.forEach((spot, index) => {
+    const person = makePedestrian(index);
+    person.root.position.set(spot.x, 0, spot.z);
+    person.originZ = spot.z;
+    person.direction = spot.direction;
+    person.root.rotation.y = spot.direction > 0 ? 0 : Math.PI;
+    scene.add(person.root);
+    pedestrians.push(person);
+  });
+
+  // Two small groups add a calm public-space presence without crowding the street.
+  for (let index = 0; index < 2; index++) {
+    const person = makePedestrian(index + 4, true);
+    person.root.position.set(index === 0 ? -8.2 : 8.2, 0, 25 + index * 2.4);
+    person.root.rotation.y = index === 0 ? .35 : -Math.PI + .35;
+    scene.add(person.root);
+    pedestrians.push(person);
+  }
+
+  return {
+    update(delta: number, elapsed: number) {
+      const dt = Math.min(delta, .05);
+      pedestrians.forEach(person => {
+        person.phase += dt * (person.idle ? 1.2 : 7.5);
+        if (person.idle) {
+          person.root.rotation.y += Math.sin(elapsed * .00035 + person.phase) * dt * .08;
+          person.root.position.y = Math.sin(person.phase * .45) * .012;
+          person.legs.forEach(leg => { leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0, dt * 5); });
+          person.arms.forEach((arm, index) => { arm.rotation.x = Math.sin(person.phase * .35 + index) * .035; });
+          return;
+        }
+        person.root.position.z += person.direction * person.speed * dt;
+        const walking = Math.sin(person.phase);
+        person.legs[0].rotation.x = walking * .58;
+        person.legs[1].rotation.x = -walking * .58;
+        person.arms[0].rotation.x = -walking * .38;
+        person.arms[1].rotation.x = walking * .38;
+        person.root.position.y = Math.abs(Math.sin(person.phase * 2)) * .025;
+        if (person.root.position.z > 42) person.root.position.z = 12;
+        if (person.root.position.z < 12) person.root.position.z = 42;
+      });
+    },
+    dispose() {
+      pedestrians.forEach(person => {
+        scene.remove(person.root);
+        person.root.traverse(object => {
+          if (object instanceof THREE.Mesh) {
+            object.geometry.dispose();
+            const material = object.material;
+            if (Array.isArray(material)) material.forEach(item => item.dispose());
+            else material.dispose();
+          }
+        });
+      });
+      pedestrians.length = 0;
+    }
+  };
+}
