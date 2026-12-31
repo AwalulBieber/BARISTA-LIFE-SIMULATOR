@@ -525,7 +525,8 @@ export default function App() {
     const handleAcceptOrder = (e: Event) => customerSystem.acceptOrder((e as CustomEvent<number>).detail);
     const handleServeOrder = (e: Event) => customerSystem.serveOrder((e as CustomEvent<number>).detail);
     const handleShopStatus = (e: Event) => customerSystem.setOpen((e as CustomEvent<boolean>).detail);
-    const handlePromoBoost = (e: Event) => customerSystem.setSpawnMultiplier((e as CustomEvent<number>).detail);\n    const handleReputationBoost = (e: Event) => customerSystem.setReputationMultiplier((e as CustomEvent<number>).detail);
+    const handlePromoBoost = (e: Event) => customerSystem.setSpawnMultiplier((e as CustomEvent<number>).detail);
+    const handleReputationBoost = (e: Event) => customerSystem.setReputationMultiplier((e as CustomEvent<number>).detail);
     const handleLoyaltyUpdate = (e: Event) => customerSystem.rememberCustomer((e as CustomEvent<string>).detail);
     Object.keys(loadedSave?.loyaltyVisits ?? {}).forEach(name => customerSystem.rememberCustomer(name));
     window.addEventListener("barista-target", handleTarget);
@@ -533,8 +534,10 @@ export default function App() {
     window.addEventListener("barista-accept-order", handleAcceptOrder);
     window.addEventListener("barista-serve-order", handleServeOrder);
     window.addEventListener("barista-shop-status", handleShopStatus);
-    window.addEventListener("barista-promo-boost", handlePromoBoost);\n    window.addEventListener("barista-reputation-boost", handleReputationBoost);
-    window.addEventListener("barista-loyalty-update", handleLoyaltyUpdate);\n    customerSystem.setReputationMultiplier(reputation.boost);
+    window.addEventListener("barista-promo-boost", handlePromoBoost);
+    window.addEventListener("barista-reputation-boost", handleReputationBoost);
+    window.addEventListener("barista-loyalty-update", handleLoyaltyUpdate);
+    customerSystem.setReputationMultiplier(reputation.boost);
     if (promoSeconds > 0) {
       const initialBoost = promoName === "Banner depan toko" ? 1.8 : promoName === "Promosi sosial" ? 1.5 : 1.35;
       customerSystem.setSpawnMultiplier(initialBoost);
@@ -551,7 +554,8 @@ export default function App() {
       window.removeEventListener("barista-accept-order", handleAcceptOrder);
       window.removeEventListener("barista-serve-order", handleServeOrder);
       window.removeEventListener("barista-shop-status", handleShopStatus);
-      window.removeEventListener("barista-promo-boost", handlePromoBoost);\n      window.removeEventListener("barista-reputation-boost", handleReputationBoost);
+      window.removeEventListener("barista-promo-boost", handlePromoBoost);
+      window.removeEventListener("barista-reputation-boost", handleReputationBoost);
       window.removeEventListener("barista-loyalty-update", handleLoyaltyUpdate);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
       renderer.domElement.removeEventListener("click", onCanvasClick);
