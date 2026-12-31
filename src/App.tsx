@@ -22,6 +22,8 @@ export default function App() {
   const [selected, setSelected] = useState<Target | null>(null);
   const [activeCustomer, setActiveCustomer] = useState<CustomerInfo | null>(null);
   const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
+  const stationForStep = ["grinder", "counter", "espresso", "counter"];
+  const stationLabel = ["GRINDER", "AREA TAMPING", "MESIN ESPRESSO", "AREA FINISHING"];
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
   const [isMuted, setIsMuted] = useState(false);
@@ -380,7 +382,17 @@ export default function App() {
         <h2>{selected.label}</h2>
         <p>{selected.hint}</p>
         {selected.id === "door" && <button className="action-button" onClick={() => setHint("Pintu siap dikembangkan dengan animasi buka/tutup.")}><DoorOpen size={16} /> INTERAKSI PINTU</button>}
-        {(selected.id === "espresso" || selected.id === "grinder") && <button className="action-button" onClick={() => setHint(selected.id === "espresso" ? "Mesin espresso dipilih. Sistem brewing akan hadir pada tahap berikutnya." : "Grinder dipilih. Sistem penggilingan akan hadir pada tahap berikutnya.")}><Hand size={16} /> GUNAKAN PERALATAN</button>}
+        {(selected.id === "espresso" || selected.id === "grinder" || selected.id === "counter") && <button className="action-button" onClick={() => {
+          if (!activeOrder) { setHint("Terima pesanan pelanggan terlebih dahulu untuk menggunakan peralatan."); return; }
+          const required = stationForStep[activeOrder.step];
+          if (selected.id !== required) {
+            setHint("Tahap ini membutuhkan " + stationLabel[activeOrder.step] + ". Pilih area yang sesuai.");
+            return;
+          }
+          setActiveOrder({ ...activeOrder, step: activeOrder.step + 1 });
+          setHint("Tahap " + (activeOrder.step + 1) + " selesai. Lanjutkan ke tahap berikutnya.");
+          setSelected(null);
+        }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "grinder" ? "GRINDER" : "AREA BARISTA"}</button>}
       </div>}
       {activeOrder && <div className="interaction-card order-card">
         <button className="close-card" onClick={() => setActiveOrder(null)}>×</button>
@@ -389,7 +401,7 @@ export default function App() {
         <p>{["Siapkan portafilter dan giling biji kopi.","Ratakan bubuk kopi lalu lakukan tamping.","Pasang portafilter dan jalankan ekstraksi espresso.","Lengkapi minuman sesuai pesanan.","Minuman siap diserahkan ke pelanggan."][activeOrder.step]}</p>
         <div className="order-progress"><span style={{width: ((activeOrder.step + 1) / 5 * 100) + "%"}} /></div>
         <p className="order-step">LANGKAH {activeOrder.step + 1} / 5</p>
-        {activeOrder.step < 4 ? <button className="action-button" onClick={() => setActiveOrder({...activeOrder, step: activeOrder.step + 1})}><Hand size={16} /> {["MULAI GRINDING","LAKUKAN TAMPING","EKSTRAKSI ESPRESSO","SELESAIKAN RACIKAN"][activeOrder.step]}</button> : <button className="action-button" onClick={() => {
+        {activeOrder.step < 4 ? <p className="order-instruction">Gunakan: <strong>{stationLabel[activeOrder.step]}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-serve-order", { detail: activeOrder.id }));
           setHint("Pesanan diserahkan. Pelanggan menuju meja.");
           setActiveOrder(null);
