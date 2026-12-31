@@ -112,6 +112,7 @@ export default function App() {
   const [reportOpen, setReportOpen] = useState(false);
   const [operationsOpen, setOperationsOpen] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [phoneTab, setPhoneTab] = useState<"home" | "bank" | "calendar" | "map" | "social" | "reviews">("home");
   const [shopOpen, setShopOpen] = useState(true);
   const [openingTime, setOpeningTime] = useState(loadedSave?.openingTime ?? "08:00");
@@ -703,7 +704,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span></div></div>
         <div className="top-status"><span className="live-dot" /> {shopOpen ? "TOKO BUKA" : "TOKO TUTUP"} {promoSeconds > 0 && <><i /> PROMO AKTIF</>} <i /> DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</div>
-        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="supplier-button" onClick={saveNow}>SIMPAN</button><button className="icon-button phone-launch" onClick={() => setPhoneOpen(true)} aria-label="Buka smartphone"><Smartphone size={17} /></button><button className="supplier-button" onClick={() => setOperationsOpen(true)}>OPERASIONAL</button><button className="supplier-button" onClick={() => setReportOpen(true)}>LAPORAN</button><button className="supplier-button" onClick={() => setSupplierOpen(true)}>SUPPLIER</button><button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div>
+        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="icon-button phone-launch" onClick={() => setPhoneOpen(true)} aria-label="Buka smartphone"><Smartphone size={17} /></button><div className="quick-menu-wrap"><button className="icon-button" onClick={() => setQuickMenuOpen(value => !value)} aria-label="Menu utama"><Settings2 size={18} /></button>{quickMenuOpen && <div className="quick-menu"><button onClick={() => { saveNow(); setQuickMenuOpen(false); }}>Simpan permainan</button><button onClick={() => { setOperationsOpen(true); setQuickMenuOpen(false); }}>Operasional</button><button onClick={() => { setReportOpen(true); setQuickMenuOpen(false); }}>Laporan</button><button onClick={() => { setSupplierOpen(true); setQuickMenuOpen(false); }}>Supplier</button><button onClick={() => { setIsMuted(value => !value); setQuickMenuOpen(false); }}>{isMuted ? "Aktifkan suara" : "Matikan suara"}</button></div>}</div></div>
       </header>
       <div className="crosshair" />
       <div className="left-hud"><span className="hud-label">LOKASI</span><strong>RUKO KOSONG</strong><span className="hud-sub">Persiapan coffee shop</span></div>
