@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { createCustomerSystem } from "./customerSystem";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, VolumeX, Smartphone, Wallet, CalendarDays, MapPin, MessageSquare, Instagram, Store } from "lucide-react";
+import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, VolumeX, Smartphone, Wallet, CalendarDays, MapPin, MessageSquare, Instagram, Store, Trophy, Award } from "lucide-react";
 
 type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
@@ -20,7 +20,7 @@ const decorationCatalog: DecorationItem[] = [
   { key: "rug", name: "Karpet area santai", detail: "Karpet warna netral", price: 225000 },
   { key: "wall-shelf", name: "Rak dinding", detail: "Rak dekorasi tambahan", price: 320000 }
 ];
-const menuPrices: Record<string, number> = {
+const progressionLevels = [\n  { name: "Kedai Baru", xp: 0, subtitle: "Mulai bangun nama kedaimu." },\n  { name: "Kedai Berkembang", xp: 150, subtitle: "Pelanggan mulai mengenal kedai." },\n  { name: "Kedai Ramai", xp: 400, subtitle: "Operasional semakin stabil." },\n  { name: "Coffee Shop Favorit", xp: 800, subtitle: "Kedai punya pelanggan setia." },\n  { name: "Ikon Kota", xp: 1400, subtitle: "Bisnis kopi yang dikenal luas." }\n];\n\nconst menuPrices: Record<string, number> = {
   "Es Kopi Susu": 18000, "Kopi Susu Gula Aren": 20000, "Vanilla Latte": 22000, "Caramel Latte": 22000,
   "Hazelnut Latte": 22000, "Butterscotch Latte": 23000, "Tiramisu Latte": 23000, Mocha: 22000,
   Cappuccino: 20000, "Cafe Latte": 20000, "Flat White": 20000, "Iced Latte": 19000,
@@ -193,7 +193,7 @@ function readSettings(): GameSettings {
   try { const raw = localStorage.getItem("barista-life-settings"); return raw ? { ...defaultSettings, ...JSON.parse(raw) } : defaultSettings; }
   catch { return defaultSettings; }
 }
-type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; menuPriceOverrides?: Record<string, number>; ownedDecorations?: string[]; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number>; cityEvent?: string; cityEventMultiplier?: number; weather?: "Cerah" | "Mendung" | "Hujan" };
+type GameSave = { version: 1; progressionXp?: number; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; menuPriceOverrides?: Record<string, number>; ownedDecorations?: string[]; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number>; cityEvent?: string; cityEventMultiplier?: number; weather?: "Cerah" | "Mendung" | "Hujan" };
 
 function readGameSave(slot = 1): GameSave | null {
   try {
@@ -320,7 +320,7 @@ export default function App() {
   const [playerPosition, setPlayerPosition] = useState({ x: 0, z: 0 });
   const [cityWaypoint, setCityWaypoint] = useState<(typeof cityDestinations)[number] | null>(null);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
-  const [phoneTab, setPhoneTab] = useState<"home" | "bank" | "calendar" | "map" | "social" | "reviews" | "inventory">("home");
+  const [phoneTab, setPhoneTab] = useState<"home" | "bank" | "calendar" | "map" | "social" | "reviews" | "inventory" | "progress">("home");
   const [shopOpen, setShopOpen] = useState(true);
   const [openingTime, setOpeningTime] = useState(loadedSave?.openingTime ?? "08:00");
   const [closingTime, setClosingTime] = useState(loadedSave?.closingTime ?? "22:00");
@@ -331,7 +331,7 @@ export default function App() {
   const [utilityAccrued, setUtilityAccrued] = useState(60000);
   const [revenue, setRevenue] = useState(loadedSave?.revenue ?? 0);
   const [expenses, setExpenses] = useState(loadedSave?.expenses ?? 0);
-  const [servedCount, setServedCount] = useState(loadedSave?.servedCount ?? 0);
+  const [servedCount, setServedCount] = useState(loadedSave?.servedCount ?? 0);\n  const [progressionXp, setProgressionXp] = useState(loadedSave?.progressionXp ?? (loadedSave?.servedCount ?? 0) * 50);
   const [menuSales, setMenuSales] = useState<Record<string, number>>(loadedSave?.menuSales ?? {});
   const [menuPriceOverrides, setMenuPriceOverrides] = useState<Record<string, number>>(loadedSave?.menuPriceOverrides ?? {});
   const [supplierQuantities, setSupplierQuantities] = useState<Partial<Record<IngredientKey, number>>>({});
@@ -463,7 +463,7 @@ export default function App() {
       localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
       setSaveNotice("Autosave aktif");
     } catch { setSaveNotice("Penyimpanan browser tidak tersedia"); }
-  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, menuPriceOverrides, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather, activeSaveSlot, autosaveEnabled]);
+  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, progressionXp, menuSales, reviews, menuPriceOverrides, ownedDecorations, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather, activeSaveSlot, autosaveEnabled]);
 
   useEffect(() => {
     if (promoSeconds <= 0) {
@@ -485,7 +485,7 @@ export default function App() {
     setSupplierMessage(name + " aktif selama 3 jam waktu simulasi.");
   };
 
-  const averageRating = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;
+  const averageRating = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;\n  const shopLevelIndex = progressionLevels.reduce((current, level, index) => progressionXp >= level.xp ? index : current, 0);\n  const shopLevel = progressionLevels[shopLevelIndex];\n  const nextShopLevel = progressionLevels[shopLevelIndex + 1];\n  const levelProgress = nextShopLevel ? Math.min(100, ((progressionXp - shopLevel.xp) / (nextShopLevel.xp - shopLevel.xp)) * 100) : 100;\n  const regularCustomerCount = Object.values(loyaltyVisits).filter(count => count >= 2).length;\n  const achievements = [\n    { id: "first-cup", title: "Cangkir Pertama", detail: "Selesaikan pesanan pertamamu.", unlocked: servedCount >= 1, progress: Math.min(servedCount, 1), target: 1 },\n    { id: "ten-orders", title: "Mulai Dikenal", detail: "Selesaikan 10 pesanan.", unlocked: servedCount >= 10, progress: Math.min(servedCount, 10), target: 10 },\n    { id: "fifty-orders", title: "Barista Produktif", detail: "Selesaikan 50 pesanan.", unlocked: servedCount >= 50, progress: Math.min(servedCount, 50), target: 50 },\n    { id: "five-days", title: "Konsisten Buka", detail: "Bertahan sampai hari ke-5.", unlocked: dayNumber >= 5, progress: Math.min(dayNumber, 5), target: 5 },\n    { id: "regulars", title: "Punya Pelanggan Setia", detail: "Miliki 3 pelanggan yang kembali.", unlocked: regularCustomerCount >= 3, progress: Math.min(regularCustomerCount, 3), target: 3 },\n    { id: "interior", title: "Kedai Nyaman", detail: "Miliki 5 dekorasi interior.", unlocked: ownedDecorations.length >= 5, progress: Math.min(ownedDecorations.length, 5), target: 5 },\n    { id: "revenue", title: "Omzet Pertama", detail: "Raih omzet Rp1.000.000.", unlocked: revenue >= 1000000, progress: Math.min(revenue, 1000000), target: 1000000 }\n  ];
   const reputation = reviews.length >= 25 && averageRating >= 4.7
     ? { name: "Favorit Kota", detail: "Toko favorit pelanggan", boost: 1.35, next: "Reputasi maksimal tercapai" }
     : reviews.length >= 10 && averageRating >= 4.2
@@ -525,7 +525,7 @@ export default function App() {
     setActiveSaveSlot(slot);
     setInventory({ ...initialInventory, ...save.inventory }); setMoney(save.money); setOpeningTime(save.openingTime); setClosingTime(save.closingTime);
     setEquipmentCondition(save.equipmentCondition); setDayNumber(save.dayNumber); setGameMinute(save.gameMinute);
-    setRevenue(save.revenue); setExpenses(save.expenses); setServedCount(save.servedCount); setMenuSales(save.menuSales); setMenuPriceOverrides(save.menuPriceOverrides ?? {}); setOwnedDecorations(save.ownedDecorations ?? []);
+    setRevenue(save.revenue); setExpenses(save.expenses); setServedCount(save.servedCount); setProgressionXp(save.progressionXp ?? save.servedCount * 50); setMenuSales(save.menuSales); setMenuPriceOverrides(save.menuPriceOverrides ?? {}); setOwnedDecorations(save.ownedDecorations ?? []);
     setReviews(save.reviews ?? []); setPromoName(save.promoName ?? ""); setPromoSeconds(save.promoSeconds ?? 0);
     setLoyaltyVisits(save.loyaltyVisits ?? {}); setCityEvent(save.cityEvent ?? "Hari Kota Normal");
     setCityEventMultiplier(save.cityEventMultiplier ?? 1); setWeather(save.weather ?? "Cerah");
@@ -1496,11 +1496,32 @@ export default function App() {
               <button onClick={() => setPhoneTab("map")}><MapPin/><strong>Peta</strong><small>Kota & tujuan</small></button>
               <button onClick={() => setPhoneTab("social")}><Instagram/><strong>Sosial media</strong><small>Promosi toko</small></button>
               <button onClick={() => setPhoneTab("reviews")}><MessageSquare/><strong>Ulasan</strong><small>Feedback pelanggan</small></button>
+               <button onClick={() => setPhoneTab("progress")}><Trophy/><strong>Progres usaha</strong><small>Level & pencapaian</small></button>
               <button onClick={() => { setPhoneOpen(false); setSupplierOpen(true); }}><Store/><strong>Supplier</strong><small>Belanja stok</small></button>
             </div>
           </>}
           {phoneTab !== "home" && <div className="phone-page">
             <button className="phone-back" onClick={() => setPhoneTab("home")}>← KEMBALI</button>
+            {phoneTab === "progress" && <>
+              <span className="hud-label">PERKEMBANGAN BISNIS</span><h2>Progres usaha</h2>
+              <div className="progress-level-card">
+                <div className="progress-level-top"><span>LEVEL {shopLevelIndex + 1}</span><Award size={22}/></div>
+                <strong>{shopLevel.name}</strong><p>{shopLevel.subtitle}</p>
+                <div className="progress-xp-row"><b>{progressionXp.toLocaleString("id-ID")} XP</b><small>{nextShopLevel ? (nextShopLevel.xp - progressionXp).toLocaleString("id-ID") + " XP menuju level berikutnya" : "Level tertinggi tercapai"}</small></div>
+                <div className="progress-level-track"><i style={{ width: levelProgress + "%" }}/></div>
+                {nextShopLevel && <small className="progress-next-level">Berikutnya: {nextShopLevel.name} · {nextShopLevel.xp} XP</small>}
+              </div>
+              <div className="progress-stats-grid">
+                <div><span>Pesanan selesai</span><strong>{servedCount}</strong></div>
+                <div><span>Hari berjalan</span><strong>{dayNumber}</strong></div>
+                <div><span>Pelanggan setia</span><strong>{regularCustomerCount}</strong></div>
+                <div><span>Dekorasi dimiliki</span><strong>{ownedDecorations.length}</strong></div>
+              </div>
+              <div className="achievement-heading"><Trophy size={15}/><strong>PENCAPAIAN</strong><small>{achievements.filter(item => item.unlocked).length}/{achievements.length} terbuka</small></div>
+              <div className="achievement-list">{achievements.map(item => <div className={"achievement-row" + (item.unlocked ? " unlocked" : "")} key={item.id}><span className="achievement-icon">{item.unlocked ? "★" : "◇"}</span><div><strong>{item.title}</strong><small>{item.detail}</small><div className="achievement-track"><i style={{ width: (item.progress / item.target * 100) + "%" }}/></div></div><b>{item.unlocked ? "TERBUKA" : item.id === "revenue" ? "Rp " + item.progress.toLocaleString("id-ID") : item.progress + "/" + item.target}</b></div>)}</div>
+              <p className="report-note">XP didapat setiap kali pesanan selesai. Kualitas produksi yang lebih baik memberi XP tambahan. Progres tersimpan otomatis di slot save aktif.</p>
+            </>}
+
             {phoneTab === "inventory" && <>
               <span className="hud-label">PERSEDIAAN TOKO</span><h2>Stok bahan</h2>
               <div className="phone-balance"><small>Total jenis bahan</small><strong>21 bahan</strong></div>
@@ -1798,6 +1819,7 @@ export default function App() {
           setRevenue((value) => value + sale);
           setMoney((value) => value + sale);
           setServedCount((value) => value + 1);
+           setProgressionXp(value => value + 50 + Math.round(activeOrder.qualityScore / 5));
           setEquipmentCondition((value) => Math.max(0, value - 2));
           setMenuSales((value) => ({ ...value, [activeOrder.order]: (value[activeOrder.order] ?? 0) + 1 }));
           const rating = activeOrder.qualityScore >= 98 ? 5 : activeOrder.qualityScore >= 90 ? 4 : 3;
