@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { createCustomerSystem } from "./customerSystem";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, VolumeX } from "lucide-react";
+import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, VolumeX, Smartphone, Wallet, CalendarDays, MapPin, MessageSquare, Instagram, Store } from "lucide-react";
 
 type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
@@ -110,6 +110,8 @@ export default function App() {
   const [supplierMessage, setSupplierMessage] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [operationsOpen, setOperationsOpen] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const [phoneTab, setPhoneTab] = useState<"home" | "bank" | "calendar" | "map" | "social" | "reviews">("home");
   const [shopOpen, setShopOpen] = useState(true);
   const [openingTime, setOpeningTime] = useState(loadedSave?.openingTime ?? "08:00");
   const [closingTime, setClosingTime] = useState(loadedSave?.closingTime ?? "22:00");
@@ -533,7 +535,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span></div></div>
         <div className="top-status"><span className="live-dot" /> {shopOpen ? "TOKO BUKA" : "TOKO TUTUP"} <i /> DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</div>
-        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="supplier-button" onClick={saveNow}>SIMPAN</button><button className="supplier-button" onClick={() => setOperationsOpen(true)}>OPERASIONAL</button><button className="supplier-button" onClick={() => setReportOpen(true)}>LAPORAN</button><button className="supplier-button" onClick={() => setSupplierOpen(true)}>SUPPLIER</button><button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div>
+        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="supplier-button" onClick={saveNow}>SIMPAN</button><button className="icon-button phone-launch" onClick={() => setPhoneOpen(true)} aria-label="Buka smartphone"><Smartphone size={17} /></button><button className="supplier-button" onClick={() => setOperationsOpen(true)}>OPERASIONAL</button><button className="supplier-button" onClick={() => setReportOpen(true)}>LAPORAN</button><button className="supplier-button" onClick={() => setSupplierOpen(true)}>SUPPLIER</button><button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div>
       </header>
       <div className="crosshair" />
       <div className="left-hud"><span className="hud-label">LOKASI</span><strong>RUKO KOSONG</strong><span className="hud-sub">Persiapan coffee shop</span></div>
@@ -548,6 +550,57 @@ export default function App() {
         <button className="look-button" onClick={startLook}><RotateCcw size={17} /> {freeLook ? "SELESAI" : "KAMERA"}</button>
       </div>
 
+      {phoneOpen && <div className="phone-overlay">
+        <div className="phone-device">
+          <div className="phone-notch"></div>
+          <div className="phone-head"><div><span className="hud-label">SMARTPHONE</span><strong>BARISTA MOBILE</strong></div><button className="phone-close" onClick={() => setPhoneOpen(false)}>×</button></div>
+          {phoneTab === "home" && <>
+            <div className="phone-greeting"><span>DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</span><h2>Selamat bekerja!</h2><p>Kelola coffee shop dari satu perangkat.</p></div>
+            <div className="phone-app-grid">
+              <button onClick={() => setPhoneTab("bank")}><Wallet/><strong>Bank</strong><small>Saldo & transaksi</small></button>
+              <button onClick={() => setPhoneTab("calendar")}><CalendarDays/><strong>Kalender</strong><small>Jadwal usaha</small></button>
+              <button onClick={() => setPhoneTab("map")}><MapPin/><strong>Peta</strong><small>Kota & tujuan</small></button>
+              <button onClick={() => setPhoneTab("social")}><Instagram/><strong>Sosial media</strong><small>Promosi toko</small></button>
+              <button onClick={() => setPhoneTab("reviews")}><MessageSquare/><strong>Ulasan</strong><small>Feedback pelanggan</small></button>
+              <button onClick={() => { setPhoneOpen(false); setSupplierOpen(true); }}><Store/><strong>Supplier</strong><small>Belanja stok</small></button>
+            </div>
+          </>}
+          {phoneTab !== "home" && <div className="phone-page">
+            <button className="phone-back" onClick={() => setPhoneTab("home")}>← KEMBALI</button>
+            {phoneTab === "bank" && <>
+              <span className="hud-label">BANK DIGITAL</span><h2>Rekening usaha</h2>
+              <div className="phone-balance"><small>Saldo tersedia</small><strong>Rp {money.toLocaleString("id-ID")}</strong></div>
+              <div className="phone-stat"><span>Total pendapatan</span><b>Rp {revenue.toLocaleString("id-ID")}</b></div>
+              <div className="phone-stat"><span>Total pengeluaran tercatat</span><b>Rp {expenses.toLocaleString("id-ID")}</b></div>
+              <p className="report-note">Transaksi mengikuti aktivitas permainan. Rincian penjualan tersedia di menu Laporan.</p>
+            </>}
+            {phoneTab === "calendar" && <>
+              <span className="hud-label">KALENDER USAHA</span><h2>Hari ke-{dayNumber}</h2>
+              <div className="phone-balance"><small>Waktu simulasi</small><strong>{formattedGameTime}</strong></div>
+              <div className="phone-stat"><span>Jam buka</span><b>{openingTime}</b></div><div className="phone-stat"><span>Jam tutup</span><b>{closingTime}</b></div>
+              <div className="phone-stat"><span>Status</span><b>{shopOpen ? "Buka" : "Tutup"}</b></div>
+              <p className="report-note">Pergantian hari dan pembayaran utilitas berjalan otomatis pada pukul 00:00.</p>
+            </>}
+            {phoneTab === "map" && <>
+              <span className="hud-label">PETA KOTA</span><h2>Area sekitar</h2>
+              <div className="phone-map"><div className="map-road road-one"></div><div className="map-road road-two"></div><span className="map-pin shop-pin">☕<small>Toko kamu</small></span><span className="map-pin home-pin">⌂<small>Rumah</small></span><span className="map-pin town-pin">＋<small>Pusat kota</small></span></div>
+              <p className="report-note">Peta ini masih tampilan prototipe. Navigasi kendaraan dan lokasi kota akan dihubungkan ke dunia 3D pada tahap berikutnya.</p>
+            </>}
+            {phoneTab === "social" && <>
+              <span className="hud-label">MEDIA SOSIAL TOKO</span><h2>Promosi coffee shop</h2>
+              <div className="phone-post"><strong>@coffee.shop</strong><p>Ngopi santai hari ini. Mampir dan temukan menu favoritmu!</p><small>Contoh konten promosi · simulasi</small></div>
+              <div className="phone-stat"><span>Pesanan selesai</span><b>{servedCount}</b></div>
+              <p className="report-note">Fitur membuat posting, jumlah pengikut, dan dampak promosi belum aktif.</p>
+            </>}
+            {phoneTab === "reviews" && <>
+              <span className="hud-label">ULASAN PELANGGAN</span><h2>Reputasi toko</h2>
+              <div className="phone-balance"><small>Pesanan selesai</small><strong>{servedCount}</strong></div>
+              <div className="phone-post"><strong>Belum ada ulasan masuk</strong><p>Ulasan akan muncul setelah sistem rating pelanggan diaktifkan.</p></div>
+            </>}
+          </div>}
+          <div className="phone-footer"><span>BARISTA LIFE SIMULATOR</span><span>● ● ●</span></div>
+        </div>
+      </div>}
       {operationsOpen && <div className="interaction-card report-card operations-card">
         <button className="close-card" onClick={() => setOperationsOpen(false)}>×</button>
         <span className="hud-label">MANAJEMEN TOKO · DAY {String(dayNumber).padStart(2,"0")}</span>
