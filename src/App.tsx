@@ -946,6 +946,25 @@ export default function App() {
     addCylinder("steam-wand", -0.98, 1.38, -1.52, 0.018, 0.025, 0.42, metalMat, "steam");
     addCylinder("steam-wand-tip", -0.98, 1.17, -1.52, 0.025, 0.025, 0.06, darkMat, "steam");
     addRounded("cup-warmer", -1.65, 2.34, -2.0, 1.18, 0.07, 0.65, 0.03, mat("#c3c9c5", 0.3, 0.65), "espresso");
+    // Commercial espresso machine finish: casing seams, gauge, illuminated controls and cup rails.
+    addRounded("machine-left-cheek", -2.31, 1.79, -1.98, 0.075, 0.92, 0.7, 0.025, darkMat, "espresso");
+    addRounded("machine-right-cheek", -0.99, 1.79, -1.98, 0.075, 0.92, 0.7, 0.025, darkMat, "espresso");
+    addRounded("machine-brand-plate", -1.65, 1.78, -1.525, 0.34, 0.13, 0.025, 0.018, mat("#c5a36d", .35, .55), "espresso");
+    addCylinder("machine-pressure-gauge-rim", -2.12, 2.13, -1.55, .105, .105, .035, mat("#d8ddd8", .25, .65), "espresso");
+    addCylinder("machine-pressure-gauge-face", -2.12, 2.13, -1.526, .083, .083, .012, mat("#e8e4d8", .45), "espresso");
+    addBox("machine-gauge-needle", -2.12, 2.15, -1.515, .008, .055, .009, mat("#a74c3c"), "espresso");
+    for (const x of [-2.05, -1.65, -1.25]) {
+      addCylinder("machine-status-light", x, 1.56, -1.555, .022, .022, .018, mat("#7dbb91", .25), "espresso");
+    }
+    for (const x of [-2.1, -1.2]) {
+      addCylinder("group-head-lock-ring", x, 1.29, -1.58, .145, .145, .045, mat("#c5cbc6", .25, .7), "espresso");
+      addCylinder("portafilter-spout", x, 1.22, -1.47, .035, .025, .12, darkMat, "espresso");
+    }
+    for (const x of [-2.08, -1.22]) {
+      addCylinder("cup-warmer-rail-post", x, 2.42, -2.0, .025, .025, .13, metalMat, "espresso");
+    }
+    addRounded("machine-drip-grate", -1.65, 1.255, -1.49, .88, .018, .12, .008, metalMat, "espresso");
+
     // Digital coffee scale with platform and readable display.
     addRounded("digital-scale-base", 1.05, 1.25, -2.0, 0.72, 0.12, 0.58, 0.055, darkMat, "scale");
     addRounded("digital-scale-platform", 1.05, 1.34, -2.0, 0.62, 0.045, 0.48, 0.025, metalMat, "scale");
@@ -993,14 +1012,14 @@ export default function App() {
     addBox("fryer-basket-handle", 2.15, 1.72, -1.66, 0.08, 0.07, 0.48, darkMat, "fryer");
     fryerBasket.visible = false; if (stoveFlameRef) stoveFlameRef.visible = false; if (cookingPotRef) cookingPotRef.visible = false; if (potWaterRef) potWaterRef.visible = false;
     // Electric toaster for bread preparation.
-    addRounded("toaster-body", 5.65, 1.42, -2.0, 0.88, 0.58, 0.62, 0.12, metalMat, "toaster");
-    addRounded("toaster-top", 5.65, 1.72, -2.0, 0.72, 0.08, 0.48, 0.035, darkMat, "toaster");
-    addRounded("toaster-slot-left", 5.45, 1.78, -2.0, 0.1, 0.025, 0.32, 0.015, mat("#171a18"), "toaster");
-    addRounded("toaster-slot-right", 5.82, 1.78, -2.0, 0.1, 0.025, 0.32, 0.015, mat("#171a18"), "toaster");
-    const toastSliceLeft = addRounded("toaster-bread-left", 5.45, 1.98, -2.0, 0.15, 0.34, 0.29, 0.035, mat("#d7a45d"), "toaster");
-    const toastSliceRight = addRounded("toaster-bread-right", 5.82, 1.98, -2.0, 0.15, 0.34, 0.29, 0.035, mat("#d7a45d"), "toaster");
+    addRounded("toaster-body", 5.05, 1.42, -2.0, 0.88, 0.58, 0.62, 0.12, metalMat, "toaster");
+    addRounded("toaster-top", 5.05, 1.72, -2.0, 0.72, 0.08, 0.48, 0.035, darkMat, "toaster");
+    addRounded("toaster-slot-left", 4.85, 1.78, -2.0, 0.1, 0.025, 0.32, 0.015, mat("#171a18"), "toaster");
+    addRounded("toaster-slot-right", 5.22, 1.78, -2.0, 0.1, 0.025, 0.32, 0.015, mat("#171a18"), "toaster");
+    const toastSliceLeft = addRounded("toaster-bread-left", 4.85, 1.98, -2.0, 0.15, 0.34, 0.29, 0.035, mat("#d7a45d"), "toaster");
+    const toastSliceRight = addRounded("toaster-bread-right", 5.22, 1.98, -2.0, 0.15, 0.34, 0.29, 0.035, mat("#d7a45d"), "toaster");
     toastSliceLeft.visible = false; toastSliceRight.visible = false;
-    const toasterLever = addRounded("toaster-lever", 6.1, 1.48, -1.82, 0.07, 0.24, 0.07, 0.02, mat("#b7c1ba"), "toaster");
+    const toasterLever = addRounded("toaster-lever", 5.47, 1.48, -1.82, 0.07, 0.24, 0.07, 0.02, mat("#b7c1ba"), "toaster");
     // Customer seating zone: separated from the preparation line and circulation path.
     addRounded("table-top", 3.05, 0.95, 2.45, 1.5, 0.12, 1.2, 0.12, woodMat, "table");
     addCylinder("table-pedestal", 3.05, 0.47, 2.45, 0.22, 0.28, 0.86, darkMat, "table");
