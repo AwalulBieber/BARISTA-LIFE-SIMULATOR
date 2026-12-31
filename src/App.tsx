@@ -340,6 +340,8 @@ export default function App() {
     sun.shadow.mapSize.set(1024, 1024);
     scene.add(sun);
     applyWeather(weather);
+    currentGameMinute = gameMinute;
+    applyEnvironment();
 
     const mat = (color: string, roughness = 0.78, metalness = 0) =>
       new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -746,6 +748,7 @@ export default function App() {
               <div className="phone-stat"><span>Jam buka</span><b>{openingTime}</b></div><div className="phone-stat"><span>Jam tutup</span><b>{closingTime}</b></div>
               <div className="phone-stat"><span>Status</span><b>{shopOpen ? "Buka" : "Tutup"}</b></div>
               <div className="phone-stat"><span>Cuaca kota</span><b>{weather === "Cerah" ? "☀ Cerah" : weather === "Mendung" ? "☁ Mendung" : "🌧 Hujan"}</b></div>
+              <div className="phone-stat"><span>Suasana waktu</span><b>{gameMinute < 360 || gameMinute >= 1080 ? "Malam" : gameMinute < 480 || gameMinute >= 960 ? "Pagi / Sore" : "Siang"}</b></div>
               <div className="city-event-card"><span>EVENT KOTA HARI INI</span><strong>{cityEvent}</strong><p>{cityEventMultiplier > 1 ? "Suasana kota lebih ramai, peluang pelanggan meningkat." : cityEventMultiplier < 1 ? "Cuaca kurang mendukung, pelanggan cenderung berkurang." : "Aktivitas kota berjalan seperti biasa."}</p><b>{cityEventMultiplier > 1 ? "+" : ""}{Math.round((cityEventMultiplier - 1) * 100)}% kedatangan pelanggan</b></div>
               <p className="report-note">Pergantian hari dan pembayaran utilitas berjalan otomatis pada pukul 00:00.</p>
             </>}
