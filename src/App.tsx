@@ -100,6 +100,8 @@ function readGameSave(slot = 1): GameSave | null {
 
 export default function App() {
   const [loadedSave] = useState<GameSave | null>(() => readGameSave(1));
+  const [mainMenuOpen, setMainMenuOpen] = useState(true);
+  const [mainSettingsOpen, setMainSettingsOpen] = useState(false);
   const [activeSaveSlot, setActiveSaveSlot] = useState(1);
   const [saveSlotsOpen, setSaveSlotsOpen] = useState(false);
   const mountRef = useRef<HTMLDivElement>(null);
@@ -193,7 +195,7 @@ export default function App() {
   useEffect(() => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
     try {
-      localStorage.setItem(`barista-life-save-slot-${slot}`, JSON.stringify(save));
+      localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
       setSaveNotice("Autosave aktif");
     } catch { setSaveNotice("Penyimpanan browser tidak tersedia"); }
   }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather, activeSaveSlot]);
@@ -716,6 +718,7 @@ export default function App() {
   return (
     <main className="game-shell">
       <div className="scene" ref={mountRef} />
+      {mainMenuOpen && <div className="main-menu-overlay"><div className="main-menu-panel"><div className="main-menu-kicker">A COFFEE SHOP EXPERIENCE</div><div className="main-menu-logo"><Coffee size={30}/></div><h1>BARISTA LIFE<br/><span>SIMULATOR</span></h1><p className="main-menu-subtitle">Bangun coffee shop impianmu, racik minuman, dan kembangkan bisnismu.</p><div className="main-menu-actions"><button className="main-menu-primary" onClick={() => { setMainMenuOpen(false); setMainSettingsOpen(false); }}>{loadedSave ? "LANJUTKAN PERMAINAN" : "PLAY"}</button><button onClick={() => { setMainMenuOpen(false); setSaveSlotsOpen(true); }}>LOAD GAME</button><button onClick={() => setMainSettingsOpen(value => !value)}>PENGATURAN</button><button onClick={() => setMainMenuOpen(false)}>KELUAR MENU</button></div>{mainSettingsOpen && <div className="main-menu-settings"><strong>PENGATURAN</strong><label>Audio game <button onClick={() => setIsMuted(value => !value)}>{isMuted ? "NONAKTIF" : "AKTIF"}</button></label><p>Pengaturan grafis dan kontrol lanjutan akan tersedia pada tahap berikutnya.</p></div>}<div className="main-menu-footer">BARISTA LIFE SIMULATOR <span>·</span> EARLY ACCESS</div></div></div>}
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span></div></div>
         <div className="top-status"><span className="live-dot" /> {shopOpen ? "TOKO BUKA" : "TOKO TUTUP"} {promoSeconds > 0 && <><i /> PROMO AKTIF</>} <i /> DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</div>
