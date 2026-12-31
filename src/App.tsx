@@ -229,6 +229,10 @@ export default function App() {
     window.dispatchEvent(new CustomEvent("barista-city-event-boost", { detail: cityEventMultiplier }));
   }, [cityEventMultiplier]);
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("barista-city-weather", { detail: cityEvent === "Hujan Deras" }));
+  }, [cityEvent]);
+
   const saveNow = () => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier };
     try {
@@ -246,6 +250,33 @@ export default function App() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#b9c0b8");
     scene.fog = new THREE.Fog("#b9c0b8", 13, 34);
+
+    // Lightweight weather particles: visible rainfall around the shop exterior.
+    const rainPositions = new Float32Array(360 * 6);
+    const rainGeometry = new THREE.BufferGeometry();
+    const rainMaterial = new THREE.LineBasicMaterial({ color: "#b9cfe0", transparent: true, opacity: 0.48 });
+    for (let i = 0; i < 360; i++) {
+      const x = (Math.random() - 0.5) * 18;
+      const y = Math.random() * 9;
+      const z = (Math.random() - 0.5) * 18;
+      const k = i * 6;
+      rainPositions[k] = x; rainPositions[k + 1] = y; rainPositions[k + 2] = z;
+      rainPositions[k + 3] = x - 0.08; rainPositions[k + 4] = y - 0.42; rainPositions[k + 5] = z;
+    }
+    rainGeometry.setAttribute("position", new THREE.BufferAttribute(rainPositions, 3));
+    const rain = new THREE.LineSegments(rainGeometry, rainMaterial);
+    rain.visible = false;
+    scene.add(rain);
+    let rainyWeather = false;
+    const applyWeather = (event: Event) => {
+      rainyWeather = (event as CustomEvent<boolean>).detail;
+      rain.visible = rainyWeather;
+      scene.background = new THREE.Color(rainyWeather ? "#78858e" : "#b9c0b8");
+      scene.fog = new THREE.Fog(rainyWeather ? "#78858e" : "#b9c0b8", 13, rainyWeather ? 25 : 34);
+      hemi.intensity = rainyWeather ? 1.35 : 2.1;
+      sun.intensity = rainyWeather ? 1.45 : 3.2;
+    };
+    window.addEventListener("barista-city-weather", applyWeather);
 
     const camera = new THREE.PerspectiveCamera(70, mount.clientWidth / mount.clientHeight, 0.1, 100);
     camera.position.set(0, 1.65, 5.2);
@@ -497,6 +528,23 @@ export default function App() {
       const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
       previousTime = time;
       customerSystem.update(delta);
+      if (rainyWeather) {
+        const positions = rainGeometry.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < 360; i++) {
+          const y = positions.getY(i * 2);
+          const nextY = y - delta * 13;
+          if (nextY < 0) {
+            const x = (Math.random() - 0.5) * 18;
+            const z = (Math.random() - 0.5) * 18;
+            positions.setXYZ(i * 2, x, 8 + Math.random() * 2, z);
+            positions.setXYZ(i * 2 + 1, x - 0.08, 7.58 + Math.random() * 2, z);
+          } else {
+            positions.setY(i * 2, nextY);
+            positions.setY(i * 2 + 1, nextY - 0.42);
+          }
+        }
+        positions.needsUpdate = true;
+      }
       if (stationAnimationLeft > 0) {
         stationAnimationLeft -= delta;
         if (stationAnimation === "grinder") grinderRotor.rotation.y += delta * 32;
@@ -582,6 +630,8 @@ export default function App() {
       renderer.domElement.removeEventListener("touchstart", onTouchStart);
       renderer.domElement.removeEventListener("touchmove", onTouchMove);
       renderer.domElement.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("barista-city-weather", applyWeather);
+      rainGeometry.dispose(); rainMaterial.dispose();
       customerSystem.dispose();
       renderer.dispose();
       mount.removeChild(renderer.domElement);
