@@ -585,3 +585,24 @@ button{font:inherit}
   .game-shell .phone-device{width:min(340px,70vw) !important;height:calc(100vh - 24px) !important;}
   .game-shell .main-menu-panel{width:min(420px,72vw) !important;max-height:88vh !important;padding:14px 18px !important;}
 }
+
+
+/* Touch devices must keep joystick visible in landscape, even on wide phones. */
+@media (pointer:coarse) and (orientation:landscape) {
+  .game-shell .mobile-controls{
+    display:block !important;position:absolute !important;inset:0 !important;
+    z-index:30 !important;pointer-events:none !important;
+  }
+  .game-shell .joystick-zone{
+    display:grid !important;position:absolute !important;left:18px !important;
+    bottom:18px !important;width:116px !important;height:116px !important;
+    place-items:center !important;pointer-events:auto !important;
+    touch-action:none !important;user-select:none !important;-webkit-user-select:none !important;
+  }
+  .game-shell .joystick-base{width:88px !important;height:88px !important;pointer-events:none !important;}
+  .game-shell .joystick-knob{pointer-events:none !important;}
+  .game-shell .look-button{display:flex !important;z-index:31 !important;pointer-events:auto !important;touch-action:none !important;}
+}
+@media (pointer:coarse) and (orientation:portrait) {
+  .game-shell .mobile-controls{display:block !important;z-index:30 !important;}
+}
