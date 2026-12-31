@@ -54,10 +54,15 @@ const espressoRecipe = (finish: string, finishItems: Partial<Record<IngredientKe
   steps.push({ station: "counter", label: "AREA FINISHING", instruction: finish, ingredients: finalItems });
   return steps;
 };
-const milkRecipe = (base: string, finish: string, baseItems: Partial<Record<IngredientKey, number>>, finishItems: Partial<Record<IngredientKey, number>>): RecipeStep[] => [
-  { station: "counter", label: "AREA BARISTA", instruction: base, ingredients: baseItems },
-  { station: "counter", label: "AREA FINISHING", instruction: finish, ingredients: finishItems }
-];
+const milkRecipe = (base: string, finish: string, baseItems: Partial<Record<IngredientKey, number>>, finishItems: Partial<Record<IngredientKey, number>>, steamMilk = false): RecipeStep[] => {
+  const finalItems = { ...finishItems };
+  const milkAmount = steamMilk ? (finalItems.milk ?? 0) : 0;
+  if (steamMilk) delete finalItems.milk;
+  const steps: RecipeStep[] = [{ station: "counter", label: "AREA BARISTA", instruction: base, ingredients: baseItems }];
+  if (milkAmount > 0) steps.push({ station: "steam", label: "STEAM MILK", instruction: "Timbang susu, tuang ke milk pitcher, lalu steam sampai panas dan teksturnya halus.", ingredients: { milk: milkAmount } });
+  steps.push({ station: "counter", label: "AREA FINISHING", instruction: finish, ingredients: finalItems });
+  return steps;
+};
 const recipes: Record<string, RecipeStep[]> = {
   "Es Kopi Susu": espressoRecipe("Tambahkan 150 ml susu, 15 ml gula cair, dan 100 gram es batu.", { milk: 150, sugarSyrup: 15, ice: 100 }),
   "Kopi Susu Gula Aren": espressoRecipe("Tambahkan susu, sirup rasa gula aren, dan es.", { milk: 150, flavorSyrup: 20, ice: 100 }),
@@ -76,7 +81,7 @@ const recipes: Record<string, RecipeStep[]> = {
   "Long Black": espressoRecipe("Tuangkan espresso ke air panas.", { water: 120 }),
   "Matcha Latte": milkRecipe("Larutkan matcha dengan sedikit air.", "Tambahkan susu dan es, lalu aduk rata.", { matcha: 5, water: 30 }, { milk: 180, ice: 100 }),
   "Iced Chocolate": milkRecipe("Larutkan bubuk cokelat dengan sedikit air.", "Tambahkan susu dan es.", { chocolate: 25, water: 30 }, { milk: 180, ice: 100 }),
-  "Hot Chocolate": milkRecipe("Larutkan bubuk cokelat dengan air hangat.", "Tambahkan susu hangat.", { chocolate: 25, water: 40 }, { milk: 180 }),
+  "Hot Chocolate": milkRecipe("Larutkan bubuk cokelat dengan air hangat.", "Tuangkan susu steamed ke campuran cokelat.", { chocolate: 25, water: 40 }, { milk: 180 }, true),
   "Hazelnut Chocolate": milkRecipe("Larutkan cokelat dan sirup hazelnut.", "Tambahkan susu.", { chocolate: 20, flavorSyrup: 10, water: 30 }, { milk: 180 }),
   "Taro Latte": milkRecipe("Larutkan bubuk taro.", "Tambahkan susu dan es.", { taro: 20, water: 30 }, { milk: 180, ice: 100 }),
   "Red Velvet": milkRecipe("Larutkan bubuk red velvet.", "Tambahkan susu dan es.", { redVelvet: 20, water: 30 }, { milk: 180, ice: 100 }),
@@ -1491,9 +1496,11 @@ export default function App() {
             <p>Bahan: <strong>{ingredientNames[key]}</strong></p>
             <div className="scale-target"><span>TARGET RESEP</span><strong>{amount} <small>{key === "milk" || key.toLowerCase().includes("syrup") || key === "water" ? "ml" : "g"}</small></strong></div>
             <div className="scale-live-display">
-              <span>BERAT TERBACA</span>
+              <span>BERAT / VOLUME TERBACA</span>
               <strong>{scaleReading === "" ? "0.0" : Number(scaleReading).toFixed(1)} <small>{key === "milk" || key.toLowerCase().includes("syrup") || key === "water" ? "ml" : "g"}</small></strong>
               <em className={accurate ? "scale-status is-ready" : "scale-status"}>{accurate ? "TAKARAN TEPAT" : Number(scaleReading || 0) > amount + 0.5 ? "TERLALU BANYAK" : "TAMBAHKAN BAHAN"}</em>
+              <div className="scale-meter"><span style={{ width: `${Math.min(100, Math.max(0, Number(scaleReading || 0) / amount * 100))}%` }} /></div>
+              <small className="scale-remaining">{accurate ? "Target tercapai" : "Sisa " + Math.max(0, amount - Number(scaleReading || 0)).toFixed(1) + " untuk mencapai target"}</small>
             </div>
             <div className="scale-controls">
               <button type="button" onClick={() => setScaleReading(String(Math.max(0, Number(scaleReading || 0) - 1)))}>−1</button>
