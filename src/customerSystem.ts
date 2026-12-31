@@ -150,7 +150,7 @@ function makeCustomer(name: string, index: number) {
 
 export function createCustomerSystem(scene: THREE.Scene) {
   const customers: Customer[] = [];
-  let spawnTimer = 2;
+  let spawnTimer = 12;
   let shopOpen = true;
   let spawnMultiplier = 1;
   let reputationMultiplier = 1;
@@ -161,19 +161,19 @@ export function createCustomerSystem(scene: THREE.Scene) {
   const clock = new THREE.Clock();
 
   function spawn() {
-    if (customers.length >= 5) return;
+    if (customers.length >= 3) return;
     const name = returningNames.length > 0 && Math.random() < 0.35
       ? returningNames[Math.floor(Math.random() * returningNames.length)]
       : firstNames[Math.floor(Math.random() * firstNames.length)] + " " + lastNames[Math.floor(Math.random() * lastNames.length)];
     const model = makeCustomer(name, serial++);
-    model.root.position.set(2.85 + (Math.random() - 0.5) * 0.6, 0, 5.25);
+    model.root.position.set(2.15 + (Math.random() - 0.5) * 0.3, 0, 4.65);
     scene.add(model.root);
     const id = ++serial;
     model.root.userData.customerId = id;
     model.root.traverse((object) => { object.userData.customerId = id; });
     customers.push({
       ...model, name, id, order: orders[Math.floor(Math.random() * orders.length)],
-      phase: "enter", target: new THREE.Vector3(1.85 + customers.length * 0.45, 0, 4.25 - customers.length * 0.48),
+      phase: "enter", target: new THREE.Vector3(1.75 + customers.length * 0.58, 0, 3.65 - customers.length * 0.55),
       speed: 0.75 + Math.random() * 0.25, wait: 0, bob: Math.random() * Math.PI * 2, activityTimer: 2 + Math.random() * 3, activity: "look"
     });
   }
@@ -186,7 +186,7 @@ export function createCustomerSystem(scene: THREE.Scene) {
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
         spawn();
-        spawnTimer = (9 + Math.random() * 8) / (spawnMultiplier * reputationMultiplier * cityEventMultiplier);
+        spawnTimer = (18 + Math.random() * 10) / (spawnMultiplier * reputationMultiplier * cityEventMultiplier);
       }
     }
     for (let i = customers.length - 1; i >= 0; i--) {
