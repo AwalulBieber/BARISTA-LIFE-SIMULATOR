@@ -1436,7 +1436,7 @@ export default function App() {
         <span className="hud-label">PELANGGAN</span>
         <h2>{activeCustomer.name}</h2>
         <p>Pesanan: <strong>{activeCustomer.order}</strong></p>
-        <p>Status: {activeCustomer.status === "queue" ? "Menunggu dilayani" : activeCustomer.status === "preparing" ? "Pesanan sedang dibuat" : "Sedang beraktivitas"}</p>
+        <p>Status: {activeCustomer.status === "queue" ? "Menunggu dilayani" : activeCustomer.status === "preparing" ? "Pesanan sedang dibuat" : activeCustomer.status === "sit" ? "Duduk menikmati pesanan" : activeCustomer.status === "walkToSeat" ? "Menuju meja" : activeCustomer.status === "leave" ? "Sedang meninggalkan kedai" : "Sedang masuk kedai"}</p>
         {activeCustomer.status === "queue" && <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-accept-order", { detail: activeCustomer.id }));
           setActiveOrder({ id: activeCustomer.id, name: activeCustomer.name, order: activeCustomer.order, step: 0, steps: buildOrderSteps(activeCustomer.order), weighed: [], toppings: [], qualityScore: 100 });
