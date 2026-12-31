@@ -1073,6 +1073,26 @@ export default function App() {
       addCylinder("cup-warmer-rail-post", x, 2.42, -2.0, .025, .025, .13, metalMat, "espresso");
     }
     addRounded("machine-drip-grate", -1.65, 1.255, -1.49, .88, .018, .12, .008, metalMat, "espresso");
+    // Fine hardware on the espresso machine: wand swivel, steam valve and portafilter baskets.
+    addCylinder("steam-wand-swivel", -0.98, 1.55, -1.52, .065, .065, .075, mat("#c7ceca", .22, .72), "steam");
+    addCylinder("steam-valve-neck", -0.98, 1.7, -1.76, .045, .045, .16, metalMat, "steam");
+    const steamValve = addCylinder("steam-valve-knob", -0.98, 1.79, -1.76, .095, .095, .07, darkMat, "steam");
+    steamValve.rotation.x = Math.PI / 2;
+    addCylinder("steam-wand-tip-ring", -0.98, 1.145, -1.52, .032, .032, .025, metalMat, "steam");
+    for (const [x, z] of [[-1.0, -1.545], [-0.96, -1.545], [-0.98, -1.56]] as const) {
+      const hole = addCylinder("steam-tip-outlet", x, 1.125, z, .007, .007, .008, darkMat, "steam");
+      hole.rotation.x = Math.PI / 2;
+    }
+    for (const x of [-2.0, -1.3]) {
+      addCylinder("portafilter-basket", x, 1.255, -1.43, .105, .105, .065, mat("#aeb6b1", .25, .7), "espresso");
+      addCylinder("portafilter-neck", x, 1.205, -1.43, .045, .045, .09, darkMat, "espresso");
+      addRounded("portafilter-handle-end", x + .42, 1.32, -1.43, .11, .065, .075, .025, mat("#252927"), "espresso");
+    }
+    // Small tactile controls and a defined machine chassis seam.
+    for (const x of [-2.22, -1.08]) {
+      addCylinder("machine-side-fastener", x, 1.42, -1.61, .018, .018, .012, mat("#929b95", .3, .6), "espresso");
+    }
+    addRounded("machine-lower-chassis-seam", -1.65, 1.13, -1.82, 1.2, .018, .42, .008, mat("#171a19"), "espresso");
 
     // Digital coffee scale with platform and readable display.
     addRounded("digital-scale-base", 1.05, 1.25, -2.0, 0.72, 0.12, 0.58, 0.055, darkMat, "scale");
