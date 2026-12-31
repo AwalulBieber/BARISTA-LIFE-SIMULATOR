@@ -1325,6 +1325,22 @@ export default function App() {
     const pointer = new THREE.Vector2();
     const clickable: THREE.Object3D[] = [];
     scene.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.target) clickable.push(o); });
+    // Static obstacle bounds prevent the first-person player from walking through equipment and furniture.
+    const solidTargets = new Set(["table", "espresso", "fryer", "stove", "toaster", "counter", "sink", "shelf", "plant"]);
+    const collisionBoxes: THREE.Box3[] = [];
+    scene.updateMatrixWorld(true);
+    for (const object of clickable) {
+      if (!solidTargets.has(String(object.userData.target))) continue;
+      const bounds = new THREE.Box3().setFromObject(object);
+      if (bounds.isEmpty() || bounds.max.y < 0.22 || bounds.min.y > 1.75) continue;
+      bounds.min.x -= 0.24; bounds.max.x += 0.24;
+      bounds.min.z -= 0.24; bounds.max.z += 0.24;
+      collisionBoxes.push(bounds);
+    }
+    const collidesWithFurniture = (x: number, z: number) => collisionBoxes.some(bounds =>
+      x >= bounds.min.x && x <= bounds.max.x && z >= bounds.min.z && z <= bounds.max.z
+    );
+
     // A soft floor marker makes the currently reachable object clear without adding UI clutter.
     const interactionMarker = new THREE.Mesh(
       new THREE.TorusGeometry(0.42, 0.025, 6, 28),
@@ -1594,7 +1610,16 @@ export default function App() {
       if (direction.lengthSq() > 0.001) {
         playerWalkPhase += delta * 9;
         direction.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-        camera.position.addScaledVector(direction, 0.075 * moveSpeedRef.current);
+        const step = direction.clone().multiplyScalar(0.075 * moveSpeedRef.current);
+        const previousX = camera.position.x;
+        const previousZ = camera.position.z;
+        const nextX = previousX + step.x;
+        const nextZ = previousZ + step.z;
+        // Resolve X and Z separately so the player can slide along furniture instead of getting stuck.
+        const candidateX = THREE.MathUtils.clamp(nextX, -25, 25);
+        const candidateZ = THREE.MathUtils.clamp(nextZ, -5.2, 31);
+        if (!collidesWithFurniture(candidateX, previousZ)) camera.position.x = candidateX;
+        if (!collidesWithFurniture(camera.position.x, candidateZ)) camera.position.z = candidateZ;
         // Keep the player inside the shop footprint until they pass through the front entrance.
         if (camera.position.z <= 5.55) {
           camera.position.x = THREE.MathUtils.clamp(camera.position.x, -5.2, 5.2);
