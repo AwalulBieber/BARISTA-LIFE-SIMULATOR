@@ -6,8 +6,8 @@ import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, V
 
 type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
-type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup" | "potatoes" | "nuggets";
-type RecipeStep = { station: "grinder" | "counter" | "espresso" | "fryer"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
+type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup" | "potatoes" | "nuggets" | "indomie" | "eggs";
+type RecipeStep = { station: "grinder" | "counter" | "espresso" | "fryer" | "stove"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
 type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[] };
 type SupplierItem = { key: IngredientKey; pack: number; price: number };
 const menuPrices: Record<string, number> = {
@@ -16,7 +16,7 @@ const menuPrices: Record<string, number> = {
   Cappuccino: 20000, "Cafe Latte": 20000, "Flat White": 20000, "Iced Latte": 19000,
   Americano: 15000, "Iced Americano": 16000, "Long Black": 15000, "Matcha Latte": 22000,
   "Iced Chocolate": 20000, "Hot Chocolate": 19000, "Hazelnut Chocolate": 22000, "Taro Latte": 20000,
-  "Red Velvet": 20000, "Thai Tea": 16000, "Lemon Tea": 14000, "Strawberry Milk": 19000, "Milk Tea": 16000, "Kentang Goreng": 15000, "Chicken Nugget": 17000
+  "Red Velvet": 20000, "Thai Tea": 16000, "Lemon Tea": 14000, "Strawberry Milk": 19000, "Milk Tea": 16000, "Kentang Goreng": 15000, "Chicken Nugget": 17000, "Indomie Goreng": 12000, "Indomie Kuah": 12000
 };
 const supplierItems: SupplierItem[] = [
   { key: "beans", pack: 1000, price: 145000 }, { key: "milk", pack: 1000, price: 22000 },
@@ -25,18 +25,19 @@ const supplierItems: SupplierItem[] = [
   { key: "chocolate", pack: 250, price: 28000 }, { key: "matcha", pack: 100, price: 42000 },
   { key: "tea", pack: 100, price: 16000 }, { key: "taro", pack: 250, price: 25000 },
   { key: "redVelvet", pack: 250, price: 27000 }, { key: "strawberrySyrup", pack: 500, price: 32000 },
-  { key: "potatoes", pack: 1000, price: 28000 }, { key: "nuggets", pack: 500, price: 32000 }
+  { key: "potatoes", pack: 1000, price: 28000 }, { key: "nuggets", pack: 500, price: 32000 },
+  { key: "indomie", pack: 40, price: 140000 }, { key: "eggs", pack: 30, price: 60000 }
 ];
 const ingredientNames: Record<IngredientKey, string> = {
   beans: "Biji kopi (g)", milk: "Susu (ml)", water: "Air (ml)", ice: "Es batu (g)",
   sugarSyrup: "Gula cair (ml)", flavorSyrup: "Sirup rasa (ml)", chocolate: "Bubuk cokelat (g)",
   matcha: "Bubuk matcha (g)", tea: "Teh (g)", taro: "Bubuk taro (g)",
-  redVelvet: "Bubuk red velvet (g)", strawberrySyrup: "Sirup strawberry (ml)", potatoes: "Kentang beku (g)", nuggets: "Chicken nugget (g)"
+  redVelvet: "Bubuk red velvet (g)", strawberrySyrup: "Sirup strawberry (ml)", potatoes: "Kentang beku (g)", nuggets: "Chicken nugget (g)", indomie: "Mi instan (g)", eggs: "Telur (g)"
 };
 const initialInventory: Record<IngredientKey, number> = {
   beans: 500, milk: 3000, water: 5000, ice: 2000, sugarSyrup: 500,
   flavorSyrup: 500, chocolate: 300, matcha: 200, tea: 200, taro: 200,
-  redVelvet: 200, strawberrySyrup: 300, potatoes: 1000, nuggets: 500
+  redVelvet: 200, strawberrySyrup: 300, potatoes: 1000, nuggets: 500, indomie: 850, eggs: 550
 };
 const espressoRecipe = (finish: string, finishItems: Partial<Record<IngredientKey, number>>): RecipeStep[] => [
   { station: "grinder", label: "GRINDER", instruction: "Giling 18 gram biji kopi sesuai dosis.", ingredients: { beans: 18 } },
@@ -83,6 +84,16 @@ const recipes: Record<string, RecipeStep[]> = {
     { station: "counter", label: "PORSI NUGGET", instruction: "Timbang 120 gram chicken nugget untuk satu porsi.", ingredients: { nuggets: 120 } },
     { station: "fryer", label: "DEEP FRYER", instruction: "Masukkan nugget ke keranjang fryer dan goreng hingga matang merata.", ingredients: {} },
     { station: "counter", label: "PLATING", instruction: "Angkat nugget, tiriskan, lalu sajikan dengan saus.", ingredients: {} }
+  ],
+  "Indomie Goreng": [
+    { station: "counter", label: "SIAPKAN MI", instruction: "Ambil satu porsi mi instan dan timbang 85 gram.", ingredients: { indomie: 85 } },
+    { station: "stove", label: "REBUS & MASAK", instruction: "Isi panci dengan 400 ml air, rebus mi hingga lunak, lalu tiriskan dan campurkan bumbu.", ingredients: { water: 400 } },
+    { station: "counter", label: "PLATING", instruction: "Pindahkan mi ke piring dan rapikan topping sebelum disajikan.", ingredients: {} }
+  ],
+  "Indomie Kuah": [
+    { station: "counter", label: "SIAPKAN MI", instruction: "Ambil satu porsi mi instan dan timbang 85 gram.", ingredients: { indomie: 85 } },
+    { station: "stove", label: "REBUS & MASAK", instruction: "Rebus mi dalam 400 ml air hingga matang, lalu masukkan bumbu ke mangkuk dan tuangkan kuah.", ingredients: { water: 400 } },
+    { station: "counter", label: "PLATING", instruction: "Pindahkan mi dan kuah ke mangkuk, lalu siapkan untuk disajikan.", ingredients: {} }
   ]
 };
 
@@ -94,7 +105,8 @@ const targetInfo: Record<string, Target> = {
   table: { id: "table", label: "Meja pelanggan", hint: "Area duduk pelanggan. Sistem pelanggan akan ditambahkan pada tahap berikutnya." },
   plant: { id: "plant", label: "Tanaman dekorasi", hint: "Dekorasi interior coffee shop." },
   scale: { id: "scale", label: "Timbangan digital", hint: "Timbang setiap bahan sesuai target resep sebelum digunakan." },
-  fryer: { id: "fryer", label: "Deep fryer", hint: "Alat penggoreng untuk kentang dan chicken nugget." }
+  fryer: { id: "fryer", label: "Deep fryer", hint: "Alat penggoreng untuk kentang dan chicken nugget." },
+  stove: { id: "stove", label: "Kompor dapur", hint: "Kompor untuk merebus air dan memasak mi instan." }
 };
 
 type Review = { id: number; customer: string; menu: string; rating: number; comment: string; day: number };
@@ -666,9 +678,20 @@ export default function App() {
     addBox("fryer-oil", 2.15, 1.53, -2.0, 0.7, 0.025, 0.54, mat("#8a683b", 0.22), "fryer");
     addRounded("fryer-control", 2.15, 1.15, -1.56, 0.35, 0.2, 0.04, 0.025, mat("#b9c6bc"), "fryer");
     addCylinder("fryer-knob", 2.15, 1.15, -1.52, 0.055, 0.055, 0.05, mat("#343b36", 0.3, 0.4), "fryer");
+    // Compact single-burner stove and cooking pot.
+    addRounded("stove-body", 4.15, 1.0, -2.0, 1.05, 0.72, 0.85, 0.08, darkMat, "stove");
+    addCylinder("stove-burner", 4.15, 1.4, -2.0, 0.29, 0.29, 0.08, metalMat, "stove");
+    const stoveFlame = addCylinder("stove-flame", 4.15, 1.47, -2.0, 0.22, 0.22, 0.05, mat("#e58a43", 0.32), "stove");
+    stoveFlame.visible = false;
+    const cookingPot = addCylinder("cooking-pot", 4.15, 1.72, -2.0, 0.32, 0.32, 0.42, metalMat, "stove");
+    const potWater = addCylinder("pot-water", 4.15, 1.91, -2.0, 0.275, 0.275, 0.025, mat("#6798a1", 0.18), "stove");
+    addRounded("pot-handle-left", 3.78, 1.72, -2.0, 0.18, 0.07, 0.1, 0.025, darkMat, "stove");
+    addRounded("pot-handle-right", 4.52, 1.72, -2.0, 0.18, 0.07, 0.1, 0.025, darkMat, "stove");
+    stoveFlame.visible = false; cookingPot.visible = false; potWater.visible = false;
+    stoveFlameRef = stoveFlame; cookingPotRef = cookingPot; potWaterRef = potWater;
     const fryerBasket = addRounded("fryer-basket", 2.15, 1.68, -2.0, 0.62, 0.1, 0.46, 0.025, metalMat, "fryer");
     addBox("fryer-basket-handle", 2.15, 1.72, -1.66, 0.08, 0.07, 0.48, darkMat, "fryer");
-    fryerBasket.visible = false;
+    fryerBasket.visible = false; if (stoveFlameRef) stoveFlameRef.visible = false; if (cookingPotRef) cookingPotRef.visible = false; if (potWaterRef) potWaterRef.visible = false;
     // Customer table and chairs.
     addRounded("table-top", 3.15, 0.95, -1.0, 1.5, 0.12, 1.2, 0.12, woodMat, "table");
     addCylinder("table-pedestal", 3.15, 0.47, -1.0, 0.22, 0.28, 0.86, darkMat, "table");
@@ -777,6 +800,9 @@ export default function App() {
     let stationAnimation = "";
     let stationAnimationLeft = 0;
     let stationAnimationDuration = 1.8;
+    let stoveFlameRef: THREE.Mesh | null = null;
+    let cookingPotRef: THREE.Mesh | null = null;
+    let potWaterRef: THREE.Mesh | null = null;
     let playerWalkPhase = 0;
     let playerActionPulse = 0;
     const buttonRestY = brewButtons.map(button => button.position.y);
@@ -785,12 +811,15 @@ export default function App() {
     const pitcherRestRotation = milkPitcher.rotation.z;
     const handleStationAnimation = (event: Event) => {
       stationAnimation = (event as CustomEvent<string>).detail;
-      window.dispatchEvent(new CustomEvent("barista-sound", { detail: stationAnimation === "grinder" ? "grinder" : stationAnimation === "espresso" ? "espresso" : stationAnimation === "fry" ? "fry" : "tap" }));
-      stationAnimationDuration = stationAnimation === "fry" ? 3.6 : 1.8;
+      window.dispatchEvent(new CustomEvent("barista-sound", { detail: stationAnimation === "grinder" ? "grinder" : stationAnimation === "espresso" ? "espresso" : stationAnimation === "fry" ? "fry" : stationAnimation === "boil" ? "boil" : "tap" }));
+      stationAnimationDuration = stationAnimation === "fry" || stationAnimation === "boil" ? 4.2 : 1.8;
       stationAnimationLeft = stationAnimationDuration;
       playerActionPulse = 1;
       grinderRotor.visible = stationAnimation === "grinder";
       fryerBasket.visible = stationAnimation === "fry";
+      if (stoveFlameRef) stoveFlameRef.visible = stationAnimation === "boil";
+      if (cookingPotRef) cookingPotRef.visible = stationAnimation === "boil";
+      if (potWaterRef) potWaterRef.visible = stationAnimation === "boil";
       machineFlow.visible = stationAnimation === "espresso";
       tamperTool.visible = stationAnimation === "tamping";
       milkPitcher.visible = stationAnimation === "finish" || stationAnimation.startsWith("latte-pour-");
@@ -929,6 +958,10 @@ export default function App() {
           fryerBasket.position.y = 1.62 + Math.abs(Math.sin(actionProgress * Math.PI * 3)) * 0.16;
           fryerBasket.rotation.x = Math.sin(actionProgress * Math.PI * 3) * 0.035;
         }
+        if (stationAnimation === "boil" && potWaterRef) {
+          potWaterRef.position.y = 1.91 + Math.sin(actionProgress * Math.PI * 12) * 0.018;
+          potWaterRef.scale.setScalar(1 + Math.sin(actionProgress * Math.PI * 16) * 0.025);
+        }
         if (stationAnimation === "latte-art") {
           latteArt.scale.setScalar(0.82 + Math.min(1, actionProgress * 2) * 0.18);
           latteArt.rotation.y = Math.sin(actionProgress * Math.PI) * 0.08;
@@ -937,6 +970,7 @@ export default function App() {
           grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false; latteArt.visible = false; fryerBasket.visible = false;
           latteArt.scale.setScalar(1); latteArt.rotation.y = 0;
           fryerBasket.position.y = 1.68; fryerBasket.rotation.x = 0;
+          if (potWaterRef) { potWaterRef.position.y = 1.91; potWaterRef.scale.setScalar(1); }
           tamperTool.position.y = 1.38; tamperTool.rotation.y = 0;
           milkPitcher.rotation.z = pitcherRestRotation; milkPitcher.position.set(-0.65, 1.2, -1.42);
           brewButtons.forEach((button,index) => button.position.y = buttonRestY[index]);
@@ -1110,7 +1144,7 @@ export default function App() {
             {phoneTab === "inventory" && <>
               <span className="hud-label">PERSEDIAAN TOKO</span><h2>Stok bahan</h2>
               <div className="phone-balance"><small>Total jenis bahan</small><strong>12 bahan</strong></div>
-              {(["beans","milk","water","ice","sugarSyrup","flavorSyrup","chocolate","matcha","tea","taro","redVelvet","strawberrySyrup"] as IngredientKey[]).map(key => <div className="phone-stat" key={key}><span>{ingredientNames[key]}</span><b>{inventory[key].toLocaleString("id-ID")}</b></div>)}
+              {(["beans","milk","water","ice","sugarSyrup","flavorSyrup","chocolate","matcha","tea","taro","redVelvet","strawberrySyrup","potatoes","nuggets","indomie","eggs"] as IngredientKey[]).map(key => <div className="phone-stat" key={key}><span>{ingredientNames[key]}</span><b>{inventory[key].toLocaleString("id-ID")}</b></div>)}
               <p className="report-note">Stok berkurang saat bahan digunakan dalam proses pembuatan minuman.</p>
             </>}
             {phoneTab === "bank" && <>
@@ -1299,7 +1333,7 @@ export default function App() {
         <h2>{selected.label}</h2>
         <p>{selected.hint}</p>
         {selected.id === "door" && <button className="action-button" onClick={() => setHint("Pintu siap dikembangkan dengan animasi buka/tutup.")}><DoorOpen size={16} /> INTERAKSI PINTU</button>}
-        {(selected.id === "espresso" || selected.id === "grinder" || selected.id === "counter" || selected.id === "fryer") && <button className="action-button" onClick={() => {
+        {(selected.id === "espresso" || selected.id === "grinder" || selected.id === "counter" || selected.id === "fryer" || selected.id === "stove") && <button className="action-button" onClick={() => {
           if (!activeOrder) { setHint("Terima pesanan pelanggan terlebih dahulu untuk menggunakan peralatan."); return; }
           const currentStep = activeOrder.steps[activeOrder.step];
           if (!currentStep) { setHint("Tahapan selesai. Buka panel pesanan untuk menyerahkan minuman."); return; }
@@ -1328,7 +1362,7 @@ export default function App() {
           setStockNotice("");
           const action = selected.id === "counter"
             ? (currentStep.label.toUpperCase().includes("TAMPING") ? "tamping" : "finish")
-            : selected.id === "fryer" ? "fry" : selected.id;
+            : selected.id === "fryer" ? "fry" : selected.id === "stove" ? "boil" : selected.id;
           window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: action }));
           const latteMenu = /latte|cappuccino|flat white|kopi susu/i.test(activeOrder.order);
           if (selected.id === "counter" && action === "finish" && latteMenu) {
@@ -1341,7 +1375,7 @@ export default function App() {
           setActiveOrder({ ...activeOrder, step: activeOrder.step + 1 });
           setHint("Tahap " + (activeOrder.step + 1) + " selesai. Lanjutkan ke tahap berikutnya.");
           setSelected(null);
-        }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "grinder" ? "GRINDER" : selected.id === "fryer" ? "DEEP FRYER" : "AREA BARISTA"}</button>}
+        }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "grinder" ? "GRINDER" : selected.id === "fryer" ? "DEEP FRYER" : selected.id === "stove" ? "KOMPOR" : "AREA BARISTA"}</button>}
       </div>}
       {saveSlotsOpen && <div className="modal-backdrop"><div className="interaction-card save-slots-card"><button className="close-card" onClick={() => setSaveSlotsOpen(false)}>×</button><span className="hud-label">PENYIMPANAN LOKAL</span><h2>Slot permainan</h2><p>Pilih slot untuk menyimpan atau melanjutkan progres.</p>{[1,2,3].map(slot => { const data = readGameSave(slot); return <div className="save-slot-row" key={slot}><div><strong>Slot {slot} {activeSaveSlot === slot ? "· AKTIF" : ""}</strong><small>{data ? "Hari ke-" + data.dayNumber + " · Rp " + data.money.toLocaleString("id-ID") : "Kosong"}</small></div><button onClick={() => { setActiveSaveSlot(slot); saveNow(slot); setSaveSlotsOpen(false); }}>{data ? "TIMPA" : "SIMPAN"}</button><button disabled={!data} onClick={() => loadGameSlot(slot)}>MUAT</button></div>; })}<p className="report-note">Autosave akan mengikuti slot yang terakhir dipilih. Data tersimpan di browser/perangkat ini.</p></div></div>}
       {stockNotice && <div className="stock-warning"><strong>STOK BAHAN KURANG</strong><span>{stockNotice}</span></div>}
