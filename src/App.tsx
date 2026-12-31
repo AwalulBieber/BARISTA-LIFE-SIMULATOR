@@ -1359,6 +1359,30 @@ export default function App() {
       }
     }
 
+    // Lounge corner: upholstered two-seat sofa, cushions, side table and floor lamp.
+    addRounded("lounge-rug", -2.65, 0.045, 2.55, 2.35, 0.055, 1.75, 0.12, mat("#77736a"), "table");
+    addRounded("sofa-base", -2.65, 0.34, 2.78, 2.05, 0.42, 0.78, 0.14, mat("#333a38"), "table");
+    addRounded("sofa-seat-cushion", -2.65, 0.59, 2.48, 1.86, 0.16, 0.58, 0.09, mat("#777d76"), "table");
+    addRounded("sofa-backrest", -2.65, 0.91, 3.12, 2.05, 0.88, 0.18, 0.12, mat("#414946"), "table");
+    for (const x of [-3.48, -2.65, -1.82]) addRounded("sofa-back-panel", x, 0.94, 3.005, 0.68, 0.68, 0.08, 0.07, mat("#59615b"), "table");
+    for (const x of [-3.28, -2.02]) {
+      const cushion = addRounded("sofa-cushion", x, 0.78, 2.78, 0.48, 0.38, 0.16, 0.08, mat("#c5b9a2"), "table");
+      cushion.rotation.z = x < -2.65 ? -0.12 : 0.12;
+    }
+    for (const x of [-3.52, -1.78]) addCylinder("sofa-foot", x, 0.13, 2.78, 0.045, 0.045, 0.22, darkMat, "table");
+    // Low coffee table with a slim metal frame and a small decor book.
+    addRounded("lounge-table-top", -2.65, 0.48, 1.55, 1.15, 0.09, 0.68, 0.08, woodMat, "table");
+    for (const x of [-3.08, -2.22]) for (const z of [1.3, 1.8]) addCylinder("lounge-table-leg", x, 0.24, z, 0.025, 0.03, 0.42, darkMat, "table");
+    addRounded("lounge-table-book", -2.65, 0.54, 1.55, 0.34, 0.035, 0.24, 0.018, mat("#e9e5da"), "table");
+    // Warm floor lamp and framed minimalist wall print.
+    addCylinder("lounge-lamp-foot", -4.05, 0.09, 3.15, 0.2, 0.2, 0.12, darkMat, "table");
+    addCylinder("lounge-lamp-pole", -4.05, 1.12, 3.15, 0.025, 0.025, 2.0, metalMat, "table");
+    addCylinder("lounge-lamp-shade", -4.05, 2.08, 3.15, 0.18, 0.28, 0.3, mat("#d8c9a8"), "table");
+    addRounded("minimal-wall-frame", -2.65, 2.25, 3.94, 1.45, 0.92, 0.07, 0.035, darkMat, "table");
+    addRounded("minimal-wall-print", -2.65, 2.25, 3.895, 1.28, 0.75, 0.025, 0.018, mat("#e8e3d8"), "table");
+    addRounded("wall-print-line-one", -2.65, 2.34, 3.875, 0.72, 0.035, 0.012, 0.006, darkMat, "table");
+    addRounded("wall-print-line-two", -2.65, 2.17, 3.875, 0.42, 0.025, 0.012, 0.006, darkMat, "table");
+
     // Small tabletop service station: cup stand, straw jar, napkins and condiments.
     const cupStandBase = addCylinder("table-cup-stand-base", 2.72, 1.045, 2.45, 0.19, 0.19, 0.055, darkMat);
     const cupStandPole = addCylinder("table-cup-stand-pole", 2.72, 1.18, 2.45, 0.025, 0.025, 0.22, metalMat);
