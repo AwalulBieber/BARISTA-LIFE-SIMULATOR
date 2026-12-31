@@ -10,6 +10,16 @@ type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavor
 type RecipeStep = { station: "grinder" | "counter" | "espresso" | "steam" | "fryer" | "stove" | "toaster"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
 type ActiveOrder = { id: number; ticket: string; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[]; toppings: string[]; qualityScore: number };
 type SupplierItem = { key: IngredientKey; pack: number; price: number };
+type DecorationItem = { key: string; name: string; detail: string; price: number };
+const decorationCatalog: DecorationItem[] = [
+  { key: "sofa", name: "Sofa dua dudukan", detail: "Area santai pelanggan", price: 850000 },
+  { key: "round-table", name: "Meja bundar + kursi", detail: "Tambahan area duduk", price: 650000 },
+  { key: "floor-lamp", name: "Lampu lantai", detail: "Pencahayaan sudut kedai", price: 275000 },
+  { key: "wall-art", name: "Lukisan dinding", detail: "Aksen visual minimalis", price: 180000 },
+  { key: "plant", name: "Tanaman indoor", detail: "Dekorasi hijau", price: 125000 },
+  { key: "rug", name: "Karpet area santai", detail: "Karpet warna netral", price: 225000 },
+  { key: "wall-shelf", name: "Rak dinding", detail: "Rak dekorasi tambahan", price: 320000 }
+];
 const menuPrices: Record<string, number> = {
   "Es Kopi Susu": 18000, "Kopi Susu Gula Aren": 20000, "Vanilla Latte": 22000, "Caramel Latte": 22000,
   "Hazelnut Latte": 22000, "Butterscotch Latte": 23000, "Tiramisu Latte": 23000, Mocha: 22000,
@@ -175,7 +185,7 @@ function readSettings(): GameSettings {
   try { const raw = localStorage.getItem("barista-life-settings"); return raw ? { ...defaultSettings, ...JSON.parse(raw) } : defaultSettings; }
   catch { return defaultSettings; }
 }
-type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; menuPriceOverrides?: Record<string, number>; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number>; cityEvent?: string; cityEventMultiplier?: number; weather?: "Cerah" | "Mendung" | "Hujan" };
+type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; menuPriceOverrides?: Record<string, number>; ownedDecorations?: string[]; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number>; cityEvent?: string; cityEventMultiplier?: number; weather?: "Cerah" | "Mendung" | "Hujan" };
 
 function readGameSave(slot = 1): GameSave | null {
   try {
@@ -293,6 +303,8 @@ export default function App() {
   const [stockNotice, setStockNotice] = useState("");
   const [money, setMoney] = useState(loadedSave?.money ?? 50000000);
   const [supplierOpen, setSupplierOpen] = useState(false);
+  const [decorationOpen, setDecorationOpen] = useState(false);
+  const [ownedDecorations, setOwnedDecorations] = useState<string[]>(loadedSave?.ownedDecorations ?? []);
   const [supplierMessage, setSupplierMessage] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [operationsOpen, setOperationsOpen] = useState(false);
@@ -435,7 +447,7 @@ export default function App() {
   }, [gameMinute, openingTime, closingTime]);
 
   useEffect(() => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, menuPriceOverrides, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, menuPriceOverrides, ownedDecorations, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
     if (!autosaveEnabled) return;
     try {
       localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
@@ -503,7 +515,7 @@ export default function App() {
     setActiveSaveSlot(slot);
     setInventory({ ...initialInventory, ...save.inventory }); setMoney(save.money); setOpeningTime(save.openingTime); setClosingTime(save.closingTime);
     setEquipmentCondition(save.equipmentCondition); setDayNumber(save.dayNumber); setGameMinute(save.gameMinute);
-    setRevenue(save.revenue); setExpenses(save.expenses); setServedCount(save.servedCount); setMenuSales(save.menuSales); setMenuPriceOverrides(save.menuPriceOverrides ?? {});
+    setRevenue(save.revenue); setExpenses(save.expenses); setServedCount(save.servedCount); setMenuSales(save.menuSales); setMenuPriceOverrides(save.menuPriceOverrides ?? {}); setOwnedDecorations(save.ownedDecorations ?? []);
     setReviews(save.reviews ?? []); setPromoName(save.promoName ?? ""); setPromoSeconds(save.promoSeconds ?? 0);
     setLoyaltyVisits(save.loyaltyVisits ?? {}); setCityEvent(save.cityEvent ?? "Hari Kota Normal");
     setCityEventMultiplier(save.cityEventMultiplier ?? 1); setWeather(save.weather ?? "Cerah");
@@ -852,6 +864,26 @@ export default function App() {
     leaves.userData.target = "plant";
     scene.add(leaves);
 
+    // Purchased interior pieces are spawned in the shop when bought and restored from save data.
+    const decorationGroups = new Map<string, THREE.Group>();
+    const spawnDecoration = (key: string) => {
+      if (decorationGroups.has(key)) return;
+      const group = new THREE.Group();
+      const addPart = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => { const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh); };
+      const wood = mat("#76543a"), dark = mat("#292d29"), cream = mat("#d9cbb4"), green = mat("#607b5c"), metal = mat("#aeb5b1", .32, .65);
+      if (key === "sofa") { addPart(new THREE.BoxGeometry(2.15,.55,.82), cream, -2.7,.48,2.35); addPart(new THREE.BoxGeometry(2.15,.72,.22), dark,-2.7,1.08,2.68); for (const x of [-3.62,-1.78]) addPart(new THREE.BoxGeometry(.18,.48,.9), dark,x,.76,2.35); }
+      if (key === "round-table") { addPart(new THREE.CylinderGeometry(.58,.58,.12,24), wood, -3.5,.92,-.1); addPart(new THREE.CylinderGeometry(.1,.16,.85,16), dark,-3.5,.45,-.1); for (const x of [-4.2,-2.8]) { addPart(new THREE.BoxGeometry(.58,.12,.58), cream,x,.48,-.1); addPart(new THREE.BoxGeometry(.58,.62,.1), dark,x,.82,.13); } }
+      if (key === "floor-lamp") { addPart(new THREE.CylinderGeometry(.25,.28,.08,20), dark,4.55,.05,2.6); addPart(new THREE.CylinderGeometry(.035,.045,2.5,12), metal,4.55,1.28,2.6); addPart(new THREE.ConeGeometry(.36,.42,20), cream,4.55,2.65,2.6); }
+      if (key === "wall-art") { addPart(new THREE.BoxGeometry(1.65,1.08,.09), dark,-2.7,2.65,-5.68); addPart(new THREE.BoxGeometry(1.48,.91,.035), cream,-2.7,2.65,-5.61); addPart(new THREE.BoxGeometry(.62,.08,.02), wood,-2.7,2.65,-5.58); }
+      if (key === "plant") { addPart(new THREE.CylinderGeometry(.25,.2,.42,16), cream,4.6,.22,4.1); addPart(new THREE.SphereGeometry(.55,12,10), green,4.6,.92,4.1); }
+      if (key === "rug") { addPart(new THREE.BoxGeometry(2.8,.035,1.8), cream,0,.02,2.7); addPart(new THREE.BoxGeometry(2.55,.012,1.55), wood,0,.045,2.7); }
+      if (key === "wall-shelf") { addPart(new THREE.BoxGeometry(2.1,.12,.42), wood,3.25,2.55,-5.55); for (const x of [2.35,4.15]) addPart(new THREE.BoxGeometry(.1,.38,.32), dark,x,2.32,-5.55); for (let i=0;i<3;i++) addPart(new THREE.CylinderGeometry(.12,.12,.32,14), cream,2.65+i*.55,2.78,-5.55); }
+      scene.add(group); decorationGroups.set(key, group);
+    };
+    const handleBuyDecoration = (event: Event) => spawnDecoration((event as CustomEvent<string>).detail);
+    const handleRestoreDecorations = (event: Event) => ((event as CustomEvent<string[]>).detail ?? []).forEach(spawnDecoration);
+    window.addEventListener("barista-buy-decoration", handleBuyDecoration);
+    window.addEventListener("barista-restore-decorations", handleRestoreDecorations);
     // Ceiling lights.
     for (const x of [-3, 0, 3]) {
       const lamp = new THREE.PointLight("#fff0d5", 16, 8, 2);
@@ -1263,6 +1295,9 @@ export default function App() {
       renderer.domElement.removeEventListener("touchmove", onTouchMove);
       renderer.domElement.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("barista-city-weather", applyWeather);
+      window.removeEventListener("barista-buy-decoration", handleBuyDecoration);
+      window.removeEventListener("barista-restore-decorations", handleRestoreDecorations);
+      decorationGroups.forEach(group => { scene.remove(group); group.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); }); });
       rainGeometry.dispose(); rainMaterial.dispose();
       customerSystem.dispose();
       renderer.dispose();
@@ -1270,6 +1305,7 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => { window.dispatchEvent(new CustomEvent("barista-restore-decorations", { detail: ownedDecorations })); }, [ownedDecorations]);
   useEffect(() => { window.dispatchEvent(new CustomEvent("barista-graphics", { detail: graphicsPreset })); }, [graphicsPreset]);
 
   const startLook = () => {
@@ -1293,7 +1329,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span><small className="player-name-tag">{playerAppearance.name || "Barista"}</small></div></div>
         <div className="top-status"><span className="live-dot" /> {shopOpen ? (gameLanguage==="English"?"SHOP OPEN":"TOKO BUKA") : (gameLanguage==="English"?"SHOP CLOSED":"TOKO TUTUP")} {promoSeconds > 0 && <><i /> PROMO AKTIF</>} <i /> DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</div>
-        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="icon-button phone-launch" onClick={() => setPhoneOpen(true)} aria-label="Buka smartphone"><Smartphone size={17} /></button><div className="quick-menu-wrap"><button className="icon-button" onClick={() => setQuickMenuOpen(value => !value)} aria-label="Menu utama"><Settings2 size={18} /></button>{quickMenuOpen && <div className="quick-menu"><button onClick={() => { saveNow(); setQuickMenuOpen(false); }}>Simpan permainan · Slot {activeSaveSlot}</button><button onClick={() => { setSaveSlotsOpen(true); setQuickMenuOpen(false); }}>Kelola slot save</button><button onClick={() => { setMainMenuOpen(true); setMainSettingsOpen(true); setQuickMenuOpen(false); }}>Pengaturan</button><button onClick={() => { setOperationsOpen(true); setQuickMenuOpen(false); }}>Operasional</button><button onClick={() => { setReportOpen(true); setQuickMenuOpen(false); }}>Laporan</button><button onClick={() => { setSupplierOpen(true); setQuickMenuOpen(false); }}>Supplier</button><button onClick={() => { setIsMuted(value => !value); setQuickMenuOpen(false); }}>{isMuted ? "Aktifkan suara" : "Matikan suara"}</button></div>}</div></div>
+        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="icon-button phone-launch" onClick={() => setPhoneOpen(true)} aria-label="Buka smartphone"><Smartphone size={17} /></button><div className="quick-menu-wrap"><button className="icon-button" onClick={() => setQuickMenuOpen(value => !value)} aria-label="Menu utama"><Settings2 size={18} /></button>{quickMenuOpen && <div className="quick-menu"><button onClick={() => { saveNow(); setQuickMenuOpen(false); }}>Simpan permainan · Slot {activeSaveSlot}</button><button onClick={() => { setSaveSlotsOpen(true); setQuickMenuOpen(false); }}>Kelola slot save</button><button onClick={() => { setMainMenuOpen(true); setMainSettingsOpen(true); setQuickMenuOpen(false); }}>Pengaturan</button><button onClick={() => { setOperationsOpen(true); setQuickMenuOpen(false); }}>Operasional</button><button onClick={() => { setReportOpen(true); setQuickMenuOpen(false); }}>Laporan</button><button onClick={() => { setSupplierOpen(true); setQuickMenuOpen(false); }}>Supplier</button><button onClick={() => { setDecorationOpen(true); setQuickMenuOpen(false); }}>Interior & dekorasi</button><button onClick={() => { setIsMuted(value => !value); setQuickMenuOpen(false); }}>{isMuted ? "Aktifkan suara" : "Matikan suara"}</button></div>}</div></div>
       </header>
       {showCrosshair && <div className="crosshair" />}
       <div className="left-hud"><span className="hud-label">LOKASI</span><strong>RUKO KOSONG</strong><span className="hud-sub">Persiapan coffee shop</span></div>
@@ -1420,6 +1456,7 @@ export default function App() {
         {Object.keys(menuSales).length ? <div className="report-sales">{Object.entries(menuSales).sort((a,b)=>b[1]-a[1]).map(([name,count])=><div key={name}><span>{name}</span><strong>{count} terjual</strong></div>)}</div> : <p>Belum ada pesanan yang diselesaikan.</p>}
         <p className="report-note">Laporan ini menghitung transaksi dan pembelian sejak sesi permainan dimulai. Biaya utilitas dicatat saat tutup hari; perawatan mesin dapat dibeli di panel operasional.</p>
       </div>}
+      {decorationOpen && <div className="interaction-card decoration-card"><button className="close-card" onClick={() => setDecorationOpen(false)}>×</button><span className="hud-label">KATALOG INTERIOR · UPGRADE KEDAI</span><h2>Interior & dekorasi</h2><p>Belanja furnitur untuk mengembangkan suasana kedai. Barang yang sudah dibeli akan muncul di dalam ruangan dan tersimpan di save.</p><div className="decoration-balance">Saldo usaha <strong>Rp {money.toLocaleString("id-ID")}</strong></div><div className="decoration-list">{decorationCatalog.map(item => { const owned = ownedDecorations.includes(item.key); return <div className="decoration-row" key={item.key}><div className="decoration-copy"><strong>{item.name}</strong><small>{item.detail}</small><b>Rp {item.price.toLocaleString("id-ID")}</b></div><button disabled={owned || money < item.price} onClick={() => { setMoney(value => value - item.price); setExpenses(value => value + item.price); setOwnedDecorations(value => [...value, item.key]); window.dispatchEvent(new CustomEvent("barista-buy-decoration", { detail: item.key })); setHint(item.name + " berhasil dibeli dan ditempatkan di kedai."); }}>{owned ? "DIMILIKI" : "BELI"}</button></div>; })}</div><p className="report-note">Dekorasi dibeli satu kali. Biaya tercatat sebagai pengeluaran usaha.</p></div>}
       {supplierOpen && <div className="interaction-card supplier-card">
         <button className="close-card" onClick={() => setSupplierOpen(false)}>×</button>
         <span className="hud-label">SUPPLIER · TOKO BAHAN</span>
