@@ -237,6 +237,10 @@ export default function App() {
     window.dispatchEvent(new CustomEvent("barista-city-weather", { detail: weather }));
   }, [weather]);
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("barista-day-cycle", { detail: gameMinute }));
+  }, [gameMinute]);
+
   const saveNow = () => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier };
     try {
@@ -272,17 +276,47 @@ export default function App() {
     rain.visible = false;
     scene.add(rain);
     let rainyWeather = false;
-    const applyWeather = (event: Event | "Cerah" | "Mendung" | "Hujan") => {
-      const next = typeof event === "string" ? event : (event as CustomEvent<"Cerah" | "Mendung" | "Hujan">).detail;
-      rainyWeather = next === "Hujan";
-      rain.visible = rainyWeather;
-      const sky = next === "Hujan" ? "#78858e" : next === "Mendung" ? "#9ba5a6" : "#b9c0b8";
+    let currentWeather: "Cerah" | "Mendung" | "Hujan" = "Cerah";
+    let currentGameMinute = 480;
+    const interiorLampMaterial = new THREE.MeshStandardMaterial({ color: "#f4dfaa", emissive: "#f4b94f", emissiveIntensity: 0.15, roughness: 0.35 });
+    const lampLights = [-3.2, 0, 3.2].map((x) => {
+      const fixture = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), interiorLampMaterial);
+      fixture.position.set(x, 3.95, -0.4);
+      scene.add(fixture);
+      const light = new THREE.PointLight("#ffd89a", 0, 7, 1.7);
+      light.position.set(x, 3.72, -0.4);
+      scene.add(light);
+      return light;
+    });
+    const applyEnvironment = () => {
+      const hour = currentGameMinute / 60;
+      const night = hour < 6 || hour >= 18;
+      const dawn = hour >= 6 && hour < 8;
+      const dusk = hour >= 16 && hour < 18;
+      const daylight = night ? 0.24 : dawn || dusk ? 0.62 : 1;
+      const weatherFactor = currentWeather === "Hujan" ? 0.58 : currentWeather === "Mendung" ? 0.78 : 1;
+      const sky = night ? (currentWeather === "Hujan" ? "#252e3a" : "#303b50") : currentWeather === "Hujan" ? "#78858e" : currentWeather === "Mendung" ? "#9ba5a6" : dawn || dusk ? "#c69b79" : "#b9c0b8";
       scene.background = new THREE.Color(sky);
-      scene.fog = new THREE.Fog(sky, 13, next === "Hujan" ? 25 : next === "Mendung" ? 29 : 34);
-      hemi.intensity = next === "Hujan" ? 1.35 : next === "Mendung" ? 1.7 : 2.1;
-      sun.intensity = next === "Hujan" ? 1.45 : next === "Mendung" ? 2.2 : 3.2;
+      scene.fog = new THREE.Fog(sky, 13, night ? 23 : currentWeather === "Hujan" ? 25 : 34);
+      hemi.intensity = (night ? 0.72 : dawn || dusk ? 1.35 : 2.1) * weatherFactor;
+      sun.intensity = (night ? 0.18 : dawn || dusk ? 1.9 : 3.2) * weatherFactor;
+      sun.color.set(night ? "#899bc4" : dawn || dusk ? "#ffc18a" : "#fff0d7");
+      sun.position.set(dusk ? 5 : -4, night ? 4 : 8, 5);
+      lampLights.forEach((light) => { light.intensity = night ? 1.9 : dawn || dusk ? 0.75 : 0; });
+      interiorLampMaterial.emissiveIntensity = night ? 1.8 : dawn || dusk ? 0.8 : 0.15;
+    };
+    const applyWeather = (event: Event | "Cerah" | "Mendung" | "Hujan") => {
+      currentWeather = typeof event === "string" ? event : (event as CustomEvent<"Cerah" | "Mendung" | "Hujan">).detail;
+      rainyWeather = currentWeather === "Hujan";
+      rain.visible = rainyWeather;
+      applyEnvironment();
+    };
+    const applyDayCycle = (event: Event) => {
+      currentGameMinute = (event as CustomEvent<number>).detail;
+      applyEnvironment();
     };
     window.addEventListener("barista-city-weather", applyWeather);
+    window.addEventListener("barista-day-cycle", applyDayCycle);
 
     const camera = new THREE.PerspectiveCamera(70, mount.clientWidth / mount.clientHeight, 0.1, 100);
     camera.position.set(0, 1.65, 5.2);
@@ -632,6 +666,7 @@ export default function App() {
       window.removeEventListener("barista-reputation-boost", handleReputationBoost);
       window.removeEventListener("barista-city-event-boost", handleCityEventBoost);
       window.removeEventListener("barista-city-weather", applyWeather);
+      window.removeEventListener("barista-day-cycle", applyDayCycle);
       window.removeEventListener("barista-loyalty-update", handleLoyaltyUpdate);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
       renderer.domElement.removeEventListener("click", onCanvasClick);
