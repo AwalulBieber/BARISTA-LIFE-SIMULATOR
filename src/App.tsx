@@ -220,7 +220,7 @@ export default function App() {
   const [selected, setSelected] = useState<Target | null>(null);
   const [activeCustomer, setActiveCustomer] = useState<CustomerInfo | null>(null);
   const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
-  const [inventory, setInventory] = useState<Record<IngredientKey, number>>(loadedSave?.inventory ?? initialInventory);
+  const [inventory, setInventory] = useState<Record<IngredientKey, number>>({ ...initialInventory, ...(loadedSave?.inventory ?? {}) });
   const [stockNotice, setStockNotice] = useState("");
   const [money, setMoney] = useState(loadedSave?.money ?? 50000000);
   const [supplierOpen, setSupplierOpen] = useState(false);
@@ -309,7 +309,7 @@ export default function App() {
         const tones: Record<string, [number, number, number]> = {
           tap: [520, 0.045, 0.025], grinder: [115, 0.22, 0.035],
           espresso: [190, 0.3, 0.03], success: [740, 0.12, 0.04],
-          error: [165, 0.16, 0.035]
+          error: [165, 0.16, 0.035], fry: [92, 0.42, 0.028]
         };
         const [frequency, duration, loudness] = tones[kind] ?? tones.tap;
         oscillator.type = kind === "grinder" ? "sawtooth" : "sine";
@@ -426,7 +426,7 @@ export default function App() {
     const save = readGameSave(slot);
     if (!save) { setSaveNotice("Slot ini masih kosong"); return; }
     setActiveSaveSlot(slot);
-    setInventory(save.inventory); setMoney(save.money); setOpeningTime(save.openingTime); setClosingTime(save.closingTime);
+    setInventory({ ...initialInventory, ...save.inventory }); setMoney(save.money); setOpeningTime(save.openingTime); setClosingTime(save.closingTime);
     setEquipmentCondition(save.equipmentCondition); setDayNumber(save.dayNumber); setGameMinute(save.gameMinute);
     setRevenue(save.revenue); setExpenses(save.expenses); setServedCount(save.servedCount); setMenuSales(save.menuSales);
     setReviews(save.reviews ?? []); setPromoName(save.promoName ?? ""); setPromoSeconds(save.promoSeconds ?? 0);
@@ -784,7 +784,7 @@ export default function App() {
     const pitcherRestRotation = milkPitcher.rotation.z;
     const handleStationAnimation = (event: Event) => {
       stationAnimation = (event as CustomEvent<string>).detail;
-      window.dispatchEvent(new CustomEvent("barista-sound", { detail: stationAnimation === "grinder" ? "grinder" : stationAnimation === "espresso" ? "espresso" : "tap" }));
+      window.dispatchEvent(new CustomEvent("barista-sound", { detail: stationAnimation === "grinder" ? "grinder" : stationAnimation === "espresso" ? "espresso" : stationAnimation === "fry" ? "fry" : "tap" }));
       stationAnimationLeft = 1.8;
       playerActionPulse = 1;
       grinderRotor.visible = stationAnimation === "grinder";
