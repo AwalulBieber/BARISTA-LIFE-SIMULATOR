@@ -1183,6 +1183,35 @@ export default function App() {
     const pointer = new THREE.Vector2();
     const clickable: THREE.Object3D[] = [];
     scene.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.target) clickable.push(o); });
+    // A soft floor marker makes the currently reachable object clear without adding UI clutter.
+    const interactionMarker = new THREE.Mesh(
+      new THREE.TorusGeometry(0.42, 0.025, 6, 28),
+      new THREE.MeshBasicMaterial({ color: "#e8c58c", transparent: true, opacity: 0.72, depthWrite: false })
+    );
+    interactionMarker.rotation.x = -Math.PI / 2;
+    interactionMarker.position.y = 0.035;
+    interactionMarker.visible = false;
+    scene.add(interactionMarker);
+    let hoveredTarget: THREE.Object3D | null = null;
+    const updateInteractionMarker = (clientX: number, clientY: number) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hit = raycaster.intersectObjects(clickable, false)[0]?.object ?? null;
+      hoveredTarget = hit;
+      interactionMarker.visible = !!hit;
+      if (hit) {
+        const bounds = new THREE.Box3().setFromObject(hit);
+        const center = bounds.getCenter(new THREE.Vector3());
+        const size = bounds.getSize(new THREE.Vector3());
+        interactionMarker.position.set(center.x, 0.035, center.z);
+        const radius = THREE.MathUtils.clamp(Math.max(size.x, size.z) * 0.62, 0.28, 1.15);
+        interactionMarker.scale.setScalar(radius / 0.42);
+      }
+    };
+    const onPointerMove = (event: PointerEvent) => updateInteractionMarker(event.clientX, event.clientY);
+    renderer.domElement.addEventListener("pointermove", onPointerMove);
 
     let yaw = 0;
     let pitch = 0;
@@ -1226,6 +1255,7 @@ export default function App() {
       }
     };
     renderer.domElement.addEventListener("click", onCanvasClick);
+    renderer.domElement.addEventListener("pointerleave", () => { hoveredTarget = null; interactionMarker.visible = false; });
 
     let lookTouchId: number | null = null;
     let lastX = 0;
@@ -1277,6 +1307,12 @@ export default function App() {
       if (waypointMarker.visible) {
         waypointOrb.position.y = 3.25 + Math.sin(time * .004) * .22;
         waypointRing.rotation.z += delta * .8;
+      }
+      if (interactionMarker.visible) {
+        interactionMarker.rotation.z += delta * 0.45;
+        const markerPulse = 1 + Math.sin(time * 0.004) * 0.045;
+        interactionMarker.scale.multiplyScalar(markerPulse);
+        (interactionMarker.material as THREE.MeshBasicMaterial).opacity = 0.58 + (Math.sin(time * 0.004) + 1) * 0.1;
       }
       if (frame % 12 === 0) window.dispatchEvent(new CustomEvent("barista-player-position", { detail: { x: camera.position.x, z: camera.position.z } }));
       trafficVehicles.forEach(vehicle => {
