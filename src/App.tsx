@@ -538,9 +538,9 @@ export default function App() {
     const rainGeometry = new THREE.BufferGeometry();
     const rainMaterial = new THREE.LineBasicMaterial({ color: "#b9cfe0", transparent: true, opacity: 0.48 });
     for (let i = 0; i < 360; i++) {
-      const x = (Math.random() - 0.5) * 18;
+      const x = (Math.random() - 0.5) * 52;
       const y = Math.random() * 9;
-      const z = (Math.random() - 0.5) * 18;
+      const z = 17 + (Math.random() - 0.5) * 38;
       const k = i * 6;
       rainPositions[k] = x; rainPositions[k + 1] = y; rainPositions[k + 2] = z;
       rainPositions[k + 3] = x - 0.08; rainPositions[k + 4] = y - 0.42; rainPositions[k + 5] = z;
@@ -1218,8 +1218,8 @@ export default function App() {
           const y = positions.getY(i * 2);
           const nextY = y - delta * 13;
           if (nextY < 0) {
-            const x = (Math.random() - 0.5) * 18;
-            const z = (Math.random() - 0.5) * 18;
+            const x = (Math.random() - 0.5) * 52;
+            const z = 17 + (Math.random() - 0.5) * 38;
             positions.setXYZ(i * 2, x, 8 + Math.random() * 2, z);
             positions.setXYZ(i * 2 + 1, x - 0.08, 7.58 + Math.random() * 2, z);
           } else {
@@ -1494,7 +1494,7 @@ export default function App() {
             {phoneTab === "map" && <>
               <span className="hud-label">PETA KOTA</span><h2>Area sekitar</h2>
               <div className="phone-map"><div className="map-road road-one"></div><div className="map-road road-two"></div><span className="map-pin shop-pin">☕<small>Toko kamu</small></span><span className="map-pin home-pin">⌂<small>Rumah</small></span><span className="map-pin town-pin">＋<small>Pusat kota</small></span></div>
-              <p className="report-note">Peta ini masih tampilan prototipe. Navigasi kendaraan dan lokasi kota akan dihubungkan ke dunia 3D pada tahap berikutnya.</p>
+              <p className="report-note">Lingkungan kota 3D sudah bisa dijelajahi dengan berjalan keluar melalui pintu depan. Peta navigasi kendaraan masih dalam pengembangan.</p>
             </>}
             {phoneTab === "social" && <>
               <span className="hud-label">MEDIA SOSIAL TOKO</span><h2>Promosi coffee shop</h2>
