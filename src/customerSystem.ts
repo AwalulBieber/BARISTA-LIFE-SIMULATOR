@@ -144,10 +144,10 @@ export function createCustomerSystem(scene: THREE.Scene) {
           } else {
             scene.remove(c.root);
             c.root.traverse((o) => {
+              if (o instanceof THREE.Mesh) o.geometry.dispose();
               if (o instanceof THREE.Mesh || o instanceof THREE.Sprite) {
-                o.geometry?.dispose?.();
                 const m = o.material;
-                if (Array.isArray(m)) m.forEach(v => v.dispose()); else m?.dispose();
+                if (Array.isArray(m)) m.forEach(v => v.dispose()); else m.dispose();
               }
             });
             customers.splice(i, 1);
