@@ -85,7 +85,7 @@ const targetInfo: Record<string, Target> = {
   scale: { id: "scale", label: "Timbangan digital", hint: "Timbang setiap bahan sesuai target resep sebelum digunakan." }
 };
 
-type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number> };
+type Review = { id: number; customer: string; menu: string; rating: number; comment: string; day: number };\ntype GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; promoName?: string; promoSeconds?: number };
 
 function readGameSave(): GameSave | null {
   try {
@@ -123,7 +123,7 @@ export default function App() {
   const [revenue, setRevenue] = useState(loadedSave?.revenue ?? 0);
   const [expenses, setExpenses] = useState(loadedSave?.expenses ?? 0);
   const [servedCount, setServedCount] = useState(loadedSave?.servedCount ?? 0);
-  const [menuSales, setMenuSales] = useState<Record<string, number>>(loadedSave?.menuSales ?? {});
+  const [menuSales, setMenuSales] = useState<Record<string, number>>(loadedSave?.menuSales ?? {});\n  const [reviews, setReviews] = useState<Review[]>(loadedSave?.reviews ?? []);\n  const [promoName, setPromoName] = useState(loadedSave?.promoName ?? "");\n  const [promoSeconds, setPromoSeconds] = useState(loadedSave?.promoSeconds ?? 0);
   const [scaleReading, setScaleReading] = useState("");
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
@@ -168,12 +168,34 @@ export default function App() {
   }, [gameMinute, openingTime, closingTime]);
 
   useEffect(() => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales };
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds };
     try {
       localStorage.setItem("barista-life-save-slot-1", JSON.stringify(save));
       setSaveNotice("Autosave aktif");
     } catch { setSaveNotice("Penyimpanan browser tidak tersedia"); }
-  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales]);
+  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds]);
+
+  useEffect(() => {
+    if (promoSeconds <= 0) {
+      if (promoName) { setPromoName(""); window.dispatchEvent(new CustomEvent("barista-promo-boost", { detail: 1 })); }
+      return;
+    }
+    const timer = window.setInterval(() => setPromoSeconds(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [promoSeconds, promoName]);
+
+  const startPromotion = (name: string, cost: number, multiplier: number) => {
+    if (promoSeconds > 0) { setSupplierMessage("Promosi sedang aktif. Tunggu sampai selesai."); return; }
+    if (money < cost) { setSupplierMessage("Saldo tidak cukup untuk promosi ini."); return; }
+    setMoney(value => value - cost);
+    setExpenses(value => value + cost);
+    setPromoName(name);
+    setPromoSeconds(180);
+    window.dispatchEvent(new CustomEvent("barista-promo-boost", { detail: multiplier }));
+    setSupplierMessage(name + " aktif selama 3 jam waktu simulasi.");
+  };
+
+  const averageRating = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;
 
   const saveNow = () => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales };
@@ -486,12 +508,12 @@ export default function App() {
     };
     const handleAcceptOrder = (e: Event) => customerSystem.acceptOrder((e as CustomEvent<number>).detail);
     const handleServeOrder = (e: Event) => customerSystem.serveOrder((e as CustomEvent<number>).detail);
-    const handleShopStatus = (e: Event) => customerSystem.setOpen((e as CustomEvent<boolean>).detail);
+    const handleShopStatus = (e: Event) => customerSystem.setOpen((e as CustomEvent<boolean>).detail);\n    const handlePromoBoost = (e: Event) => customerSystem.setSpawnMultiplier((e as CustomEvent<number>).detail);
     window.addEventListener("barista-target", handleTarget);
     window.addEventListener("barista-customer", handleCustomer);
     window.addEventListener("barista-accept-order", handleAcceptOrder);
     window.addEventListener("barista-serve-order", handleServeOrder);
-    window.addEventListener("barista-shop-status", handleShopStatus);
+    window.addEventListener("barista-shop-status", handleShopStatus);\n    window.addEventListener("barista-promo-boost", handlePromoBoost);
 
     return () => {
       cancelAnimationFrame(frame);
@@ -503,7 +525,7 @@ export default function App() {
       window.removeEventListener("barista-customer", handleCustomer);
       window.removeEventListener("barista-accept-order", handleAcceptOrder);
       window.removeEventListener("barista-serve-order", handleServeOrder);
-      window.removeEventListener("barista-shop-status", handleShopStatus);
+      window.removeEventListener("barista-shop-status", handleShopStatus);\n      window.removeEventListener("barista-promo-boost", handlePromoBoost);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
       renderer.domElement.removeEventListener("click", onCanvasClick);
       renderer.domElement.removeEventListener("touchstart", onTouchStart);
@@ -534,7 +556,7 @@ export default function App() {
       <div className="scene" ref={mountRef} />
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span></div></div>
-        <div className="top-status"><span className="live-dot" /> {shopOpen ? "TOKO BUKA" : "TOKO TUTUP"} <i /> DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</div>
+        <div className="top-status"><span className="live-dot" /> {shopOpen ? "TOKO BUKA" : "TOKO TUTUP"} {promoSeconds > 0 && <><i /> PROMO AKTIF</>} <i /> DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</div>
         <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="supplier-button" onClick={saveNow}>SIMPAN</button><button className="icon-button phone-launch" onClick={() => setPhoneOpen(true)} aria-label="Buka smartphone"><Smartphone size={17} /></button><button className="supplier-button" onClick={() => setOperationsOpen(true)}>OPERASIONAL</button><button className="supplier-button" onClick={() => setReportOpen(true)}>LAPORAN</button><button className="supplier-button" onClick={() => setSupplierOpen(true)}>SUPPLIER</button><button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div>
       </header>
       <div className="crosshair" />
@@ -594,8 +616,10 @@ export default function App() {
             </>}
             {phoneTab === "reviews" && <>
               <span className="hud-label">ULASAN PELANGGAN</span><h2>Reputasi toko</h2>
-              <div className="phone-balance"><small>Pesanan selesai</small><strong>{servedCount}</strong></div>
-              <div className="phone-post"><strong>Belum ada ulasan masuk</strong><p>Ulasan akan muncul setelah sistem rating pelanggan diaktifkan.</p></div>
+              <div className="phone-balance"><small>Rating rata-rata · {reviews.length} ulasan</small><strong>{reviews.length ? averageRating.toFixed(1) + " / 5 ★" : "Belum ada rating"}</strong></div>
+              <div className="phone-stat"><span>Pesanan selesai</span><b>{servedCount}</b></div>
+              <div className="phone-stat"><span>Ulasan tercatat</span><b>{reviews.length}</b></div>
+              {reviews.length ? <div className="review-list">{reviews.slice().reverse().slice(0, 8).map(review => <div className="phone-post" key={review.id}><strong>{review.customer} · {"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</strong><p>{review.comment}</p><small>{review.menu} · Hari ke-{review.day}</small></div>)}</div> : <div className="phone-post"><strong>Belum ada ulasan masuk</strong><p>Ulasan akan tercatat otomatis setelah pesanan diselesaikan pelanggan.</p></div>}
             </>}
           </div>}
           <div className="phone-footer"><span>BARISTA LIFE SIMULATOR</span><span>● ● ●</span></div>
@@ -750,6 +774,13 @@ export default function App() {
           setServedCount((value) => value + 1);
           setEquipmentCondition((value) => Math.max(0, value - 2));
           setMenuSales((value) => ({ ...value, [activeOrder.order]: (value[activeOrder.order] ?? 0) + 1 }));
+          const rating = 3 + Math.floor(Math.random() * 3);
+          const comments: Record<number, string[]> = {
+            3: ["Rasanya cukup enak, masih bisa ditingkatkan.", "Pelayanan oke, rasa sesuai.", "Minumannya lumayan untuk teman santai."],
+            4: ["Rasa enak dan penyajiannya rapi.", "Suka sama minumannya, bakal mampir lagi.", "Menu sesuai ekspektasi."],
+            5: ["Enak banget, jadi menu favorit!", "Rasa dan penyajiannya mantap.", "Pengalaman ngopi yang menyenangkan."]
+          };
+          setReviews(value => [...value, { id: Date.now(), customer: activeOrder.name, menu: activeOrder.order, rating, comment: comments[rating][Math.floor(Math.random() * comments[rating].length)], day: dayNumber }].slice(-40));
           setHint("Pesanan diserahkan. Pelanggan menuju meja.");
           setActiveOrder(null);
         }}><Coffee size={16} /> SERAHKAN PESANAN</button>}
