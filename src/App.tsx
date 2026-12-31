@@ -175,7 +175,7 @@ function readSettings(): GameSettings {
   try { const raw = localStorage.getItem("barista-life-settings"); return raw ? { ...defaultSettings, ...JSON.parse(raw) } : defaultSettings; }
   catch { return defaultSettings; }
 }
-type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number>; cityEvent?: string; cityEventMultiplier?: number; weather?: "Cerah" | "Mendung" | "Hujan" };
+type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; menuPriceOverrides?: Record<string, number>; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number>; cityEvent?: string; cityEventMultiplier?: number; weather?: "Cerah" | "Mendung" | "Hujan" };
 
 function readGameSave(slot = 1): GameSave | null {
   try {
@@ -311,6 +311,8 @@ export default function App() {
   const [expenses, setExpenses] = useState(loadedSave?.expenses ?? 0);
   const [servedCount, setServedCount] = useState(loadedSave?.servedCount ?? 0);
   const [menuSales, setMenuSales] = useState<Record<string, number>>(loadedSave?.menuSales ?? {});
+  const [menuPriceOverrides, setMenuPriceOverrides] = useState<Record<string, number>>(loadedSave?.menuPriceOverrides ?? {});
+  const [supplierQuantities, setSupplierQuantities] = useState<Partial<Record<IngredientKey, number>>>({});
   const [reviews, setReviews] = useState<Review[]>(loadedSave?.reviews ?? []);
   const [promoName, setPromoName] = useState(loadedSave?.promoName ?? "");
   const [promoSeconds, setPromoSeconds] = useState(loadedSave?.promoSeconds ?? 0);
@@ -433,13 +435,13 @@ export default function App() {
   }, [gameMinute, openingTime, closingTime]);
 
   useEffect(() => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, menuPriceOverrides, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
     if (!autosaveEnabled) return;
     try {
       localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
       setSaveNotice("Autosave aktif");
     } catch { setSaveNotice("Penyimpanan browser tidak tersedia"); }
-  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather, activeSaveSlot, autosaveEnabled]);
+  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, menuPriceOverrides, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather, activeSaveSlot, autosaveEnabled]);
 
   useEffect(() => {
     if (promoSeconds <= 0) {
@@ -488,7 +490,7 @@ export default function App() {
   }, [gameMinute]);
 
   const saveNow = (slot = activeSaveSlot) => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, menuPriceOverrides, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
     try {
       localStorage.setItem(`barista-life-save-slot-${slot}`, JSON.stringify(save));
       setSaveNotice("Progress tersimpan");
@@ -501,13 +503,14 @@ export default function App() {
     setActiveSaveSlot(slot);
     setInventory({ ...initialInventory, ...save.inventory }); setMoney(save.money); setOpeningTime(save.openingTime); setClosingTime(save.closingTime);
     setEquipmentCondition(save.equipmentCondition); setDayNumber(save.dayNumber); setGameMinute(save.gameMinute);
-    setRevenue(save.revenue); setExpenses(save.expenses); setServedCount(save.servedCount); setMenuSales(save.menuSales);
+    setRevenue(save.revenue); setExpenses(save.expenses); setServedCount(save.servedCount); setMenuSales(save.menuSales); setMenuPriceOverrides(save.menuPriceOverrides ?? {});
     setReviews(save.reviews ?? []); setPromoName(save.promoName ?? ""); setPromoSeconds(save.promoSeconds ?? 0);
     setLoyaltyVisits(save.loyaltyVisits ?? {}); setCityEvent(save.cityEvent ?? "Hari Kota Normal");
     setCityEventMultiplier(save.cityEventMultiplier ?? 1); setWeather(save.weather ?? "Cerah");
     setSaveNotice("Slot " + slot + " dimuat"); setSaveSlotsOpen(false);
   };
 
+  const getMenuPrice = (name: string) => menuPriceOverrides[name] ?? menuPrices[name] ?? 15000;
   const formattedGameTime = `${String(Math.floor(gameMinute / 60)).padStart(2, "0")}:${String(gameMinute % 60).padStart(2, "0")}`;
 
   useEffect(() => {
@@ -1397,7 +1400,8 @@ export default function App() {
         <div className="condition-track"><span style={{ width: equipmentCondition + "%" }} /></div>
         <p>Mesin yang sering digunakan perlu dirawat agar tetap prima.</p>
         <button className="action-button" disabled={equipmentCondition >= 100 || money < 125000} onClick={() => { setMoney(v => v - 125000); setExpenses(v => v + 125000); setEquipmentCondition(v => Math.min(100, v + 35)); }}>{equipmentCondition >= 100 ? "MESIN DALAM KONDISI BAIK" : "RAWAT MESIN · RP 125.000"}</button>
-        <div className="operations-status"><span>Tagihan utilitas hari ini</span><strong>Rp {utilityAccrued.toLocaleString("id-ID")}</strong></div>
+        <div className="operations-status"><span>Tagihan utilitas harian</span><strong>Rp {utilityAccrued.toLocaleString("id-ID")}</strong></div>
+        <div className="business-menu-prices"><strong className="hud-label">ATUR HARGA MENU</strong><p className="report-note">Harga baru langsung berlaku untuk pesanan berikutnya dan tersimpan di save.</p>{Object.entries(menuPrices).map(([name]) => <label className="business-price-row" key={name}><span>{name}</span><input aria-label={"Harga " + name} type="number" min="1000" step="1000" value={getMenuPrice(name)} onChange={event => { const next = Math.max(1000, Math.round(Number(event.target.value) || 1000)); setMenuPriceOverrides(current => ({ ...current, [name]: next })); }} /></label>)}</div>
         <p className="report-note">Tagihan simulasi harian: listrik Rp45.000 + air Rp15.000. Tagihan otomatis dibayar saat pergantian hari.</p>
         <p className="report-note">Hari berganti otomatis pada pukul 00:00. Tagihan listrik dan air langsung dibayar dan dicatat ke laporan.</p>
       </div>}
@@ -1424,11 +1428,13 @@ export default function App() {
         <div className="supplier-list">
           {supplierItems.map((item) => <div className="supplier-row" key={item.key}>
             <div><strong>{ingredientNames[item.key]}</strong><small>{item.pack} {item.key === "milk" || item.key === "water" || item.key.toLowerCase().includes("syrup") ? "ml" : "g"} / pack</small></div>
-            <div className="supplier-buy"><b>Rp {item.price.toLocaleString("id-ID")}</b><button disabled={money < item.price} onClick={() => {
-              setMoney((value) => value - item.price);
-              setExpenses((value) => value + item.price);
-              setInventory((prev) => ({ ...prev, [item.key]: prev[item.key] + item.pack }));
-              setSupplierMessage(item.key + " berhasil dibeli. Stok bertambah.");
+            <div className="supplier-buy"><b>Rp {(item.price * (supplierQuantities[item.key] ?? 1)).toLocaleString("id-ID")}</b><select aria-label={"Jumlah kemasan " + ingredientNames[item.key]} value={supplierQuantities[item.key] ?? 1} onChange={event => setSupplierQuantities(current => ({ ...current, [item.key]: Number(event.target.value) }))}><option value={1}>1 pack</option><option value={2}>2 pack</option><option value={5}>5 pack</option><option value={10}>10 pack</option></select><button disabled={money < item.price * (supplierQuantities[item.key] ?? 1)} onClick={() => {
+              const quantity = supplierQuantities[item.key] ?? 1;
+              const total = item.price * quantity;
+              setMoney(value => value - total);
+              setExpenses(value => value + total);
+              setInventory(prev => ({ ...prev, [item.key]: prev[item.key] + item.pack * quantity }));
+              setSupplierMessage(quantity + " pack " + ingredientNames[item.key] + " berhasil dibeli. Total Rp " + total.toLocaleString("id-ID") + ".");
             }}>BELI</button></div>
           </div>)}
         </div>
@@ -1584,7 +1590,7 @@ export default function App() {
         <span className="hud-label">TIKET {activeOrder.ticket} · PESANAN AKTIF</span>
         <h2>{activeOrder.order}</h2>
         <div className="order-customer-line"><span>Pelanggan</span><strong>{activeOrder.name}</strong></div>
-        <div className="order-customer-line"><span>Harga menu</span><strong>Rp {(menuPrices[activeOrder.order] ?? 15000).toLocaleString("id-ID")}</strong></div>
+        <div className="order-customer-line"><span>Harga menu</span><strong>Rp {getMenuPrice(activeOrder.order).toLocaleString("id-ID")}</strong></div>
         {activeOrder.step === 0 && (activeOrder.order.startsWith("Indomie") || activeOrder.order === "Roti Bakar") && <div className="topping-picker"><strong>TOPPING OPSIONAL</strong><div className="topping-options">{(activeOrder.order === "Roti Bakar" ? toastToppingOptions : toppingOptions).map(item => <button key={item.id} className={activeOrder.toppings.includes(item.id) ? "selected" : ""} onClick={() => { const next = activeOrder.toppings.includes(item.id) ? activeOrder.toppings.filter(id => id !== item.id) : [...activeOrder.toppings, item.id]; setActiveOrder({ ...activeOrder, toppings: next, steps: buildOrderSteps(activeOrder.order, next), weighed: [] }); }}>{item.label} · +Rp{item.price.toLocaleString("id-ID")}</button>)}</div><small>Pilih topping sebelum mulai memasak. Semua topping wajib ditimbang.</small></div>}
         <p>{(activeOrder.steps[activeOrder.step]?.instruction ?? "Pesanan siap diserahkan ke pelanggan.")}</p>
         {Object.entries(activeOrder.steps[activeOrder.step]?.ingredients ?? {}).length > 0 && <div className="recipe-ingredient-list">
@@ -1602,7 +1608,7 @@ export default function App() {
         {activeOrder.step < activeOrder.steps.length ? <p className="order-instruction">Gunakan: <strong>{activeOrder.steps[activeOrder.step]?.label}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-serve-order", { detail: activeOrder.id }));
           const toppingTotal = [...toppingOptions, ...toastToppingOptions].filter(item => activeOrder.toppings.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
-           const sale = (menuPrices[activeOrder.order] ?? 15000) + toppingTotal;
+           const sale = getMenuPrice(activeOrder.order) + toppingTotal;
           setRevenue((value) => value + sale);
           setMoney((value) => value + sale);
           setServedCount((value) => value + 1);
