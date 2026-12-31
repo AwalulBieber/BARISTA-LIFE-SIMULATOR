@@ -539,3 +539,22 @@ button{font:inherit}
   .phone-device { transform: scale(.82); transform-origin: top right; }
   .controls-note { display: none; }
 }
+
+
+/* Compact landscape HUD: keep the view clear for actual gameplay. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .topbar { height: 48px !important; padding: 0 10px !important; background:linear-gradient(180deg,#10130fc9,transparent) !important; }
+  .brand-mark { width:30px;height:30px; }
+  .brand strong { font-size:10px !important; }
+  .brand span { font-size:7px !important; }
+  .player-name-tag,.top-status,.build-tag,.bottom-hint { display:none !important; }
+  .top-actions { gap:6px; }
+  .money-display { font-size:10px !important; padding:7px 9px !important; }
+  .icon-button { width:30px !important;height:30px !important; }
+  .interaction-card { right:10px !important; bottom:72px !important; width:min(300px,42vw) !important; max-height:58vh; overflow:auto; padding:13px !important; }
+  .interaction-card h2 { font-size:15px !important; }
+  .interaction-card p { font-size:10px !important; margin-bottom:8px !important; }
+  .mobile-controls .joystick-zone { bottom:10px !important; left:10px !important; width:88px !important;height:88px !important; }
+  .mobile-controls .joystick-base { width:68px !important;height:68px !important; }
+  .mobile-controls .look-button { bottom:12px !important; right:12px !important; }
+}
