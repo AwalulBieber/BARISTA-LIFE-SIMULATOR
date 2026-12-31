@@ -848,6 +848,17 @@ export default function App() {
       if (point) waypointMarker.position.set(point.x, 0, point.z);
     };
     window.addEventListener("barista-city-waypoint", handleCityWaypoint);
+    const handleOrderGuide = (event: Event) => {
+      const targetId = (event as CustomEvent<string | null>).detail;
+      if (!targetId) { waypointMarker.visible = false; return; }
+      const targetObject = clickable.find((object) => object.userData.target === targetId);
+      if (!targetObject) return;
+      const bounds = new THREE.Box3().setFromObject(targetObject);
+      const center = bounds.getCenter(new THREE.Vector3());
+      waypointMarker.position.set(center.x, 0, center.z);
+      waypointMarker.visible = true;
+    };
+    window.addEventListener("barista-order-guide", handleOrderGuide);
     const trafficVehicles: { group: THREE.Group; speed: number; origin: number; range: number; wheels: THREE.Mesh[]; headlights: THREE.MeshStandardMaterial[]; taillights: THREE.MeshStandardMaterial[] }[] = [];
     const makeTrafficVehicle = (x: number, z: number, color: string, speed: number, scale = 1) => {
       const group = new THREE.Group();
@@ -1617,6 +1628,7 @@ export default function App() {
       window.removeEventListener("barista-station-animation", handleStationAnimation);
       window.removeEventListener("barista-player-position", handlePlayerPosition);
       window.removeEventListener("barista-city-waypoint", handleCityWaypoint);
+      window.removeEventListener("barista-order-guide", handleOrderGuide);
       window.removeEventListener("barista-target", handleTarget);
       window.removeEventListener("barista-customer", handleCustomer);
       window.removeEventListener("barista-accept-order", handleAcceptOrder);
@@ -1865,7 +1877,9 @@ export default function App() {
         {activeCustomer.status === "queue" && (activeOrder ? <div className="order-busy-note"><strong>BARISTA SEDANG MELAYANI</strong><p>Selesaikan tiket {activeOrder.ticket} terlebih dahulu. Pelanggan ini tetap berada di antrean.</p></div> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-accept-order", { detail: activeCustomer.id }));
           setActiveOrder({ id: activeCustomer.id, ticket: "BL-" + String(dayNumber).padStart(2,"0") + "-" + String(servedCount + 1).padStart(4,"0"), name: activeCustomer.name, order: activeCustomer.order, step: 0, steps: buildOrderSteps(activeCustomer.order), weighed: [], toppings: [], qualityScore: 100 });
-          setHint("Tiket pesanan dibuat. Selesaikan racikan sesuai resep sebelum diserahkan.");
+          const firstStep = buildOrderSteps(activeCustomer.order)[0];
+          window.dispatchEvent(new CustomEvent("barista-order-guide", { detail: firstStep?.ingredients && Object.keys(firstStep.ingredients).length ? "scale" : firstStep?.station ?? "counter" }));
+          setHint("Pesanan diterima. Ikuti penanda emas menuju timbangan atau peralatan pertama.");
           setActiveCustomer(null);
         }}><Hand size={16} /> TERIMA PESANAN</button>)}
         {activeCustomer.status === "preparing" && <p>Pesanan ini sedang diproses di area barista.</p>}
@@ -1995,7 +2009,11 @@ export default function App() {
             setLatteArtOpen(true);
           }
           setActiveOrder({ ...activeOrder, step: activeOrder.step + 1 });
-          setHint("Tahap " + (activeOrder.step + 1) + " selesai. Lanjutkan ke tahap berikutnya.");
+          const nextStep = activeOrder.steps[activeOrder.step + 1];
+          window.dispatchEvent(new CustomEvent("barista-order-guide", { detail: nextStep ? (nextStep.ingredients && Object.keys(nextStep.ingredients).length ? "scale" : nextStep.station) : null }));
+          setHint(nextStep
+            ? "Tahap selesai. Ikuti penanda emas menuju " + (nextStep.ingredients && Object.keys(nextStep.ingredients).length ? "timbangan digital" : nextStep.label) + "."
+            : "Semua tahap selesai. Buka tiket pesanan untuk menyerahkan pesanan ke pelanggan.");
           setSelected(null);
         }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "steam" ? "STEAM WAND" : selected.id === "grinder" ? "GRINDER" : selected.id === "fryer" ? "DEEP FRYER" : selected.id === "stove" ? "KOMPOR" : selected.id === "toaster" ? "PEMANGGANG" : "AREA BARISTA"}</button>}
       </div>}
