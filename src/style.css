@@ -164,3 +164,11 @@ button{font:inherit}
 .loyalty-summary{margin:12px 0;padding:12px;border:1px solid #d8bd9140;border-radius:10px;background:#d8bd9110}
 .loyalty-summary strong{font-size:9px;letter-spacing:1.4px;color:#e4cda7}
 .loyalty-summary p{margin:6px 0 0;font-size:10px;line-height:1.5;color:#c7c9c1}
+
+.reputation-card{margin:12px 0;padding:13px;border:1px solid #d8bd9140;border-radius:11px;background:#d8bd9110}
+.reputation-card>span{display:block;font-size:9px;letter-spacing:1.5px;color:#d8bd91}
+.reputation-card>strong{display:block;margin-top:7px;font:600 18px 'Space Grotesk';color:#f5eee0}
+.reputation-card p{margin:5px 0 10px;font-size:10px;color:#c7c9c1}
+.reputation-track{height:6px;overflow:hidden;border-radius:99px;background:#ffffff20;margin:8px 0}
+.reputation-track i{display:block;height:100%;border-radius:inherit;background:#d8bd91;transition:width .3s ease}
+.reputation-card small{font-size:9px;line-height:1.5;color:#b9bdb3}
