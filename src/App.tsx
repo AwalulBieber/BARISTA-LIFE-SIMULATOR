@@ -8,33 +8,42 @@ type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
 type RecipeStep = { station: "grinder" | "counter" | "espresso"; label: string; instruction: string };
 type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[] };
+const espressoRecipe = (finish: string): RecipeStep[] => [
+  { station: "grinder", label: "GRINDER", instruction: "Giling biji kopi sesuai dosis." },
+  { station: "counter", label: "AREA TAMPING", instruction: "Ratakan bubuk kopi lalu lakukan tamping." },
+  { station: "espresso", label: "MESIN ESPRESSO", instruction: "Ekstrak espresso sesuai pesanan." },
+  { station: "counter", label: "AREA FINISHING", instruction: finish }
+];
+const milkRecipe = (base: string, finish: string): RecipeStep[] => [
+  { station: "counter", label: "AREA BARISTA", instruction: base },
+  { station: "counter", label: "AREA FINISHING", instruction: finish }
+];
 const recipes: Record<string, RecipeStep[]> = {
-  "Es Kopi Susu": [
-    { station: "grinder", label: "GRINDER", instruction: "Giling biji kopi untuk satu shot espresso." },
-    { station: "counter", label: "AREA TAMPING", instruction: "Ratakan bubuk kopi dan lakukan tamping." },
-    { station: "espresso", label: "MESIN ESPRESSO", instruction: "Ekstrak espresso ke dalam gelas takar." },
-    { station: "counter", label: "AREA FINISHING", instruction: "Tambahkan sirup gula dan susu, lalu aduk." }
-  ],
-  "Americano": [
-    { station: "grinder", label: "GRINDER", instruction: "Giling biji kopi untuk satu shot espresso." },
-    { station: "counter", label: "AREA TAMPING", instruction: "Ratakan bubuk kopi dan lakukan tamping." },
-    { station: "espresso", label: "MESIN ESPRESSO", instruction: "Ekstrak espresso ke dalam gelas." },
-    { station: "counter", label: "AREA FINISHING", instruction: "Tambahkan air ke espresso dan siapkan penyajian." }
-  ],
-  "Cappuccino": [
-    { station: "grinder", label: "GRINDER", instruction: "Giling biji kopi untuk satu shot espresso." },
-    { station: "counter", label: "AREA TAMPING", instruction: "Ratakan bubuk kopi dan lakukan tamping." },
-    { station: "espresso", label: "MESIN ESPRESSO", instruction: "Ekstrak espresso ke dalam cangkir." },
-    { station: "counter", label: "AREA FINISHING", instruction: "Siapkan susu berbusa dan tuangkan ke espresso." }
-  ],
-  "Matcha Latte": [
-    { station: "counter", label: "AREA BARISTA", instruction: "Ambil matcha dan larutkan dengan sedikit air." },
-    { station: "counter", label: "AREA FINISHING", instruction: "Tambahkan susu dan es, lalu aduk hingga rata." }
-  ],
-  "Cokelat Dingin": [
-    { station: "counter", label: "AREA BARISTA", instruction: "Larutkan bubuk cokelat dengan sedikit air." },
-    { station: "counter", label: "AREA FINISHING", instruction: "Tambahkan susu dan es, lalu aduk hingga rata." }
-  ]
+  "Es Kopi Susu": espressoRecipe("Tambahkan susu, gula cair, dan es batu."),
+  "Kopi Susu Gula Aren": espressoRecipe("Tambahkan susu, sirup gula aren, dan es batu."),
+  "Vanilla Latte": espressoRecipe("Tambahkan susu dan sirup vanilla."),
+  "Caramel Latte": espressoRecipe("Tambahkan susu dan sirup caramel."),
+  "Hazelnut Latte": espressoRecipe("Tambahkan susu dan sirup hazelnut."),
+  "Butterscotch Latte": espressoRecipe("Tambahkan susu dan sirup butterscotch."),
+  "Tiramisu Latte": espressoRecipe("Tambahkan susu dan sirup tiramisu."),
+  "Mocha": espressoRecipe("Tambahkan susu dan cokelat, lalu aduk."),
+  "Cappuccino": espressoRecipe("Steam susu hingga berbusa lalu tuangkan ke espresso."),
+  "Cafe Latte": espressoRecipe("Tambahkan susu steamed ke espresso."),
+  "Flat White": espressoRecipe("Tuangkan microfoam susu ke espresso."),
+  "Iced Latte": espressoRecipe("Tambahkan susu dingin dan es batu."),
+  "Americano": espressoRecipe("Tambahkan air ke espresso."),
+  "Iced Americano": espressoRecipe("Tambahkan air dingin dan es batu."),
+  "Long Black": espressoRecipe("Tuangkan espresso ke air panas."),
+  "Matcha Latte": milkRecipe("Larutkan bubuk matcha dengan sedikit air.", "Tambahkan susu dan es, lalu aduk rata."),
+  "Iced Chocolate": milkRecipe("Larutkan bubuk cokelat dengan sedikit air.", "Tambahkan susu dan es, lalu aduk rata."),
+  "Hot Chocolate": milkRecipe("Larutkan bubuk cokelat dengan air hangat.", "Tambahkan susu hangat dan aduk rata."),
+  "Hazelnut Chocolate": milkRecipe("Larutkan cokelat dan sirup hazelnut.", "Tambahkan susu dan aduk rata."),
+  "Taro Latte": milkRecipe("Larutkan bubuk taro dengan sedikit air.", "Tambahkan susu dan es, lalu aduk rata."),
+  "Red Velvet": milkRecipe("Larutkan bubuk red velvet dengan sedikit air.", "Tambahkan susu dan es, lalu aduk rata."),
+  "Thai Tea": milkRecipe("Seduh teh thai hingga pekat.", "Tambahkan susu dan es, lalu aduk rata."),
+  "Lemon Tea": milkRecipe("Seduh teh dan campurkan perasan lemon.", "Tambahkan gula cair dan es batu."),
+  "Strawberry Milk": milkRecipe("Siapkan sirup strawberry di gelas.", "Tambahkan susu dan es, lalu aduk rata."),
+  "Milk Tea": milkRecipe("Seduh teh hingga pekat.", "Tambahkan susu dan gula cair.")
 };
 
 const targetInfo: Record<string, Target> = {
