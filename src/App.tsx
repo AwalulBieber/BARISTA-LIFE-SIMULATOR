@@ -1068,6 +1068,24 @@ export default function App() {
     // Counter and coffee equipment.
     addBox("counter-body", -0.5, 0.55, -2.0, 4.7, 1.1, 1.05, darkMat, "counter");
     addBox("counter-top", -0.5, 1.14, -2.0, 4.9, 0.12, 1.18, mat("#d7c5aa"), "counter");
+    // Detailed cashier POS terminal, payment reader, receipt printer and cash drawer.
+    addRounded("pos-terminal-base", 1.22, 1.235, -2.12, .48, .055, .38, .045, darkMat, "counter");
+    addRounded("pos-terminal-neck", 1.22, 1.43, -2.16, .075, .36, .075, .025, metalMat, "counter");
+    addRounded("pos-terminal-body", 1.22, 1.67, -2.16, .62, .48, .105, .045, mat("#202724"), "counter");
+    addRounded("pos-terminal-glass", 1.22, 1.68, -2.101, .52, .365, .018, .025, mat("#263b3a", .24), "counter");
+    addRounded("pos-screen-header", 1.22, 1.81, -2.087, .37, .025, .008, .004, mat("#9bb9a5"), "counter");
+    for (let i=0;i<3;i++) addRounded("pos-screen-row", 1.12+i*.1, 1.62, -2.085, .065, .018, .008, .004, i===2?mat("#d6b56d"):mat("#78958a"), "counter");
+    addRounded("pos-payment-terminal", .52, 1.31, -2.08, .32, .19, .25, .035, mat("#303936"), "counter");
+    addRounded("payment-terminal-screen", .52, 1.385, -1.948, .23, .075, .012, .012, mat("#344b47"), "counter");
+    for(let i=0;i<3;i++) for(let j=0;j<3;j++) addRounded("payment-key", .45+j*.07, 1.285-i*.035, -1.94, .035, .018, .012, .006, i===2&&j===2?mat("#c69b55"):metalMat, "counter");
+    addRounded("receipt-printer-body", -.18, 1.29, -2.13, .48, .24, .34, .035, mat("#e5e3dc"), "counter");
+    addRounded("receipt-printer-slot", -.18, 1.414, -1.952, .31, .018, .012, .006, darkMat, "counter");
+    addRounded("receipt-paper", -.18, 1.45, -1.96, .22, .065, .009, .004, mat("#fffdf4"), "counter");
+    addRounded("cash-drawer-front", 1.0, .57, -1.445, 1.05, .28, .055, .025, mat("#3c413e"), "counter");
+    addRounded("cash-drawer-handle", 1.0, .59, -1.407, .25, .035, .018, .009, metalMat, "counter");
+    addRounded("cash-drawer-lock", 1.42, .59, -1.405, .045, .045, .018, .012, metalMat, "counter");
+    addRounded("cash-drawer-indicator", .58, .59, -1.405, .055, .025, .012, .006, mat("#b58c4d"), "counter");
+
 
     // Compact barista prep extension and stainless wash station.
     addRounded("barista-prep-table", 3.75, 1.02, -4.55, 2.25, .16, 1.05, .035, mat("#c9b99f"), "counter");
