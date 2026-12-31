@@ -1063,7 +1063,11 @@ export default function App() {
     addCylinder("table-foot", 3.05, 0.08, 2.45, 0.38, 0.38, 0.08, darkMat, "table");
     for (const [x, z] of [[2.15, 2.45], [3.95, 2.45], [3.05, 1.55], [3.05, 3.35]]) {
       addRounded("chair-seat", x, 0.5, z, 0.65, 0.12, 0.65, 0.09, woodMat, "table");
-      addRounded("chair-back", x, 0.92, z - 0.27, 0.65, 0.72, 0.12, 0.07, darkMat, "table");
+      const sideChair = Math.abs(x - 3.05) > 0.1;
+      const backX = x < 3.05 ? x - 0.27 : x > 3.05 ? x + 0.27 : x;
+      const backZ = sideChair ? z : z + (z < 2.45 ? -0.27 : 0.27);
+      const chairBack = addRounded("chair-back", backX, 0.92, backZ, 0.65, 0.72, 0.12, 0.07, darkMat, "table");
+      chairBack.rotation.y = x < 3.05 ? Math.PI / 2 : x > 3.05 ? -Math.PI / 2 : z > 2.45 ? Math.PI : 0;
       for (const dx of [-0.23, 0.23]) for (const dz of [-0.23, 0.23]) {
         addCylinder("chair-leg", x + dx, 0.25, z + dz, 0.025, 0.035, 0.48, darkMat, "table");
       }
