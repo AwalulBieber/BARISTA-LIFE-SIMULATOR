@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, VolumeX } from "lucide-react";
 
 type Target = { id: string; label: string; hint: string };
+type CustomerInfo = { id: number; name: string; order: string; status: string };
 
 const targetInfo: Record<string, Target> = {
   counter: { id: "counter", label: "Meja barista", hint: "Area kerja barista. Peralatan kopi akan ditempatkan di sini." },
@@ -18,6 +19,7 @@ const targetInfo: Record<string, Target> = {
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<Target | null>(null);
+  const [activeCustomer, setActiveCustomer] = useState<CustomerInfo | null>(null);
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
   const [isMuted, setIsMuted] = useState(false);
@@ -215,8 +217,15 @@ export default function App() {
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(clickable, false);
-      const target = hits.find((h) => h.object.userData.target)?.object.userData.target as string | undefined;
+      const hits = raycaster.intersectObjects([...clickable, ...customerSystem.getPickables()], false);
+      const hit = hits[0]?.object;
+      const customerId = hit?.userData.customerId as number | undefined;
+      if (customerId !== undefined) {
+        const customer = customerSystem.getCustomerInfo(customerId);
+        if (customer) window.dispatchEvent(new CustomEvent("barista-customer", { detail: customer }));
+        return;
+      }
+      const target = hit?.userData.target as string | undefined;
       if (target && targetInfo[target]) {
         window.dispatchEvent(new CustomEvent("barista-target", { detail: targetInfo[target] }));
       }
@@ -279,8 +288,18 @@ export default function App() {
     const observer = new ResizeObserver(resize);
     observer.observe(mount);
 
-    const handleTarget = (e: Event) => setSelected((e as CustomEvent<Target>).detail);
+    const handleTarget = (e: Event) => {
+      setActiveCustomer(null);
+      setSelected((e as CustomEvent<Target>).detail);
+    };
+    const handleCustomer = (e: Event) => {
+      setSelected(null);
+      setActiveCustomer((e as CustomEvent<CustomerInfo>).detail);
+    };
+    const handleAcceptOrder = (e: Event) => customerSystem.acceptOrder((e as CustomEvent<number>).detail);
     window.addEventListener("barista-target", handleTarget);
+    window.addEventListener("barista-customer", handleCustomer);
+    window.addEventListener("barista-accept-order", handleAcceptOrder);
 
     return () => {
       cancelAnimationFrame(frame);
@@ -289,6 +308,8 @@ export default function App() {
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("barista-target", handleTarget);
+      window.removeEventListener("barista-customer", handleCustomer);
+      window.removeEventListener("barista-accept-order", handleAcceptOrder);
       renderer.domElement.removeEventListener("click", onCanvasClick);
       renderer.domElement.removeEventListener("touchstart", onTouchStart);
       renderer.domElement.removeEventListener("touchmove", onTouchMove);
@@ -334,6 +355,18 @@ export default function App() {
         <button className="look-button" onClick={startLook}><RotateCcw size={17} /> {freeLook ? "SELESAI" : "KAMERA"}</button>
       </div>
 
+      {activeCustomer && <div className="interaction-card">
+        <button className="close-card" onClick={() => setActiveCustomer(null)}>×</button>
+        <span className="hud-label">PELANGGAN</span>
+        <h2>{activeCustomer.name}</h2>
+        <p>Pesanan: <strong>{activeCustomer.order}</strong></p>
+        <p>Status: {activeCustomer.status === "queue" ? "Menunggu dilayani" : "Sedang beraktivitas"}</p>
+        {activeCustomer.status === "queue" && <button className="action-button" onClick={() => {
+          window.dispatchEvent(new CustomEvent("barista-accept-order", { detail: activeCustomer.id }));
+          setHint("Pesanan pelanggan diterima. Pelanggan menuju meja.");
+          setActiveCustomer(null);
+        }}><Hand size={16} /> TERIMA PESANAN</button>}
+      </div>}
       {selected && <div className="interaction-card">
         <button className="close-card" onClick={() => setSelected(null)}>×</button>
         <span className="hud-label">INTERAKSI OBJEK</span>
