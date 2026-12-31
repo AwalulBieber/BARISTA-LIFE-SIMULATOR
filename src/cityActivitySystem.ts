@@ -32,6 +32,36 @@ function makePedestrian(index: number, idle = false): Pedestrian {
   const cap = new THREE.Mesh(new THREE.SphereGeometry(.195, 12, 8, 0, Math.PI * 2, 0, Math.PI * .55), hair);
   cap.position.y = 1.72;
   root.add(cap);
+  // Character detailing: neck, ears, facial features, layered clothing and shoe soles.
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.075, .09, .13, 12), skin);
+  neck.position.set(0, 1.43, 0); root.add(neck);
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(.052, 10, 8), skin);
+    ear.position.set(side * .185, 1.64, 0); ear.scale.set(.7, 1.15, .7); root.add(ear);
+    const eyeWhite = new THREE.MeshStandardMaterial({ color: "#f0e9df", roughness: .5 });
+    const eyeDark = new THREE.MeshStandardMaterial({ color: "#211b18", roughness: .45 });
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.027, 10, 8), eyeWhite);
+    eye.position.set(side * .073, 1.665, .174); root.add(eye);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(.014, 8, 6), eyeDark);
+    pupil.position.set(side * .073, 1.665, .197); root.add(pupil);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(.075, .014, .018), hair);
+    brow.position.set(side * .073, 1.713, .172); root.add(brow);
+  }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(.027, 10, 8), skin);
+  nose.position.set(0, 1.625, .19); nose.scale.set(.8, .9, 1.1); root.add(nose);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(.065, .009, .012), new THREE.MeshStandardMaterial({ color: "#70443b", roughness: .8 }));
+  mouth.position.set(0, 1.575, .178); root.add(mouth);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.105, .025, 6, 16, Math.PI), shirt);
+  collar.position.set(0, 1.39, .012); collar.rotation.x = Math.PI; root.add(collar);
+  for (const side of [-1, 1]) {
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(.115, 12, 10), shirt);
+    shoulder.position.set(side * .235, 1.32, 0); shoulder.scale.set(1.25, .85, 1); root.add(shoulder);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.067, .067, .075, 10), shirt);
+    cuff.position.set(side * .29, .99, 0); root.add(cuff);
+  }
+  const shirtHem = new THREE.Mesh(new THREE.TorusGeometry(.205, .018, 5, 16), shirt);
+  shirtHem.position.set(0, .94, 0); root.add(shirtHem);
+
   const legs: THREE.Group[] = [];
   const arms: THREE.Group[] = [];
   for (const x of [-.105, .105]) {
