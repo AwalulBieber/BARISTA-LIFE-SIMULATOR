@@ -697,6 +697,52 @@ export default function App() {
     milkPitcher.position.set(-0.65, 1.2, -1.42);
     milkPitcher.visible = false;
     scene.add(milkPitcher);
+    // Small serving cup and foam artwork used for the latte-art finishing beat.
+    const latteArt = new THREE.Group();
+    const artCup = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.2, 28, 1, true), new THREE.MeshStandardMaterial({ color: "#f1eee7", roughness: 0.32 }));
+    artCup.position.y = 0.1;
+    latteArt.add(artCup);
+    const artFoam = new THREE.Mesh(new THREE.CircleGeometry(0.176, 32), new THREE.MeshStandardMaterial({ color: "#ead8b8", roughness: 0.8 }));
+    artFoam.rotation.x = -Math.PI / 2;
+    artFoam.position.y = 0.205;
+    latteArt.add(artFoam);
+    const artInk = new THREE.MeshStandardMaterial({ color: "#a66b43", roughness: 0.65 });
+    const makeArtStroke = (points: THREE.Vector3[], radius = 0.009) => {
+      const curve = new THREE.CatmullRomCurve3(points);
+      const stroke = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, radius, 7, false), artInk);
+      latteArt.add(stroke);
+    };
+    // Heart, tulip and rosetta-inspired patterns are arranged as selectable variants.
+    const artVariants: THREE.Group[] = [];
+    const heartArt = new THREE.Group();
+    const heartCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.075, 0.218, 0.015), new THREE.Vector3(-0.12, 0.218, -0.045),
+      new THREE.Vector3(-0.09, 0.218, -0.105), new THREE.Vector3(0, 0.218, -0.145),
+      new THREE.Vector3(0.09, 0.218, -0.105), new THREE.Vector3(0.12, 0.218, -0.045),
+      new THREE.Vector3(0.075, 0.218, 0.015)
+    ]);
+    heartArt.add(new THREE.Mesh(new THREE.TubeGeometry(heartCurve, 32, 0.012, 8, false), artInk));
+    const heartTail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,0.218,-0.14),new THREE.Vector3(0,0.218,-0.04),new THREE.Vector3(0,0.218,0.11)]),20,0.008,7,false),artInk);
+    heartArt.add(heartTail);
+    const tulipArt = new THREE.Group();
+    for (let petal = 0; petal < 3; petal++) {
+      const z = -0.11 + petal * 0.065;
+      const x = (petal - 1) * 0.055;
+      const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0,0.218,0.12),new THREE.Vector3(x*0.5,0.218,z+0.04),new THREE.Vector3(x,0.218,z),new THREE.Vector3(x*0.65,0.218,z-0.035)]);
+      tulipArt.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,0.01,7,false),artInk));
+    }
+    const rosettaArt = new THREE.Group();
+    for (let leaf = 0; leaf < 5; leaf++) {
+      const z = -0.12 + leaf * 0.055;
+      const side = leaf % 2 ? 1 : -1;
+      const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0,0.218,0.13),new THREE.Vector3(side*0.075,0.218,z+0.025),new THREE.Vector3(side*0.12,0.218,z),new THREE.Vector3(0,0.218,z-0.025)]);
+      rosettaArt.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,0.009,7,false),artInk));
+    }
+    artVariants.push(heartArt,tulipArt,rosettaArt);
+    artVariants.forEach(pattern => latteArt.add(pattern));
+    latteArt.position.set(-0.2, 1.19, -1.42);
+    latteArt.visible = false;
+    scene.add(latteArt);
     let stationAnimation = "";
     let stationAnimationLeft = 0;
     let playerWalkPhase = 0;
@@ -714,6 +760,7 @@ export default function App() {
       machineFlow.visible = stationAnimation === "espresso";
       tamperTool.visible = stationAnimation === "tamping";
       milkPitcher.visible = stationAnimation === "finish";
+      latteArt.visible = stationAnimation === "latte-art";
       brewButtons.forEach((button,index) => button.position.y = buttonRestY[index]);
       portafilterHandles.forEach((handle,index) => { handle.rotation.x = handleRestX[index]; handle.position.y = handleRestY[index]; });
     };
@@ -836,8 +883,13 @@ export default function App() {
           milkPitcher.rotation.z = pitcherRestRotation + Math.sin(actionProgress * Math.PI * 2) * 0.32;
           milkPitcher.position.y = 1.2 + Math.sin(actionProgress * Math.PI) * 0.035;
         }
+        if (stationAnimation === "latte-art") {
+          latteArt.scale.setScalar(0.82 + Math.min(1, actionProgress * 2) * 0.18);
+          latteArt.rotation.y = Math.sin(actionProgress * Math.PI) * 0.08;
+        }
         if (stationAnimationLeft <= 0) {
-          grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false;
+          grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false; latteArt.visible = false;
+          latteArt.scale.setScalar(1); latteArt.rotation.y = 0;
           tamperTool.position.y = 1.38; tamperTool.rotation.y = 0;
           milkPitcher.rotation.z = pitcherRestRotation; milkPitcher.position.y = 1.2;
           brewButtons.forEach((button,index) => button.position.y = buttonRestY[index]);
@@ -1194,6 +1246,10 @@ export default function App() {
             ? (currentStep.label.toUpperCase().includes("TAMPING") ? "tamping" : "finish")
             : selected.id;
           window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: action }));
+          const latteMenu = /latte|cappuccino|flat white|kopi susu/i.test(activeOrder.order);
+          if (selected.id === "counter" && action === "finish" && latteMenu) {
+            window.setTimeout(() => window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: "latte-art" })), 1850);
+          }
           setActiveOrder({ ...activeOrder, step: activeOrder.step + 1 });
           setHint("Tahap " + (activeOrder.step + 1) + " selesai. Lanjutkan ke tahap berikutnya.");
           setSelected(null);
