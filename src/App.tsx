@@ -230,7 +230,7 @@ export default function App() {
   }, [cityEventMultiplier]);
 
   const saveNow = () => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits };
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier };
     try {
       localStorage.setItem("barista-life-save-slot-1", JSON.stringify(save));
       setSaveNotice("Progress tersimpan");
