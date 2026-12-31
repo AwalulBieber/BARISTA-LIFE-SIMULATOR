@@ -86,8 +86,8 @@ const targetInfo: Record<string, Target> = {
 };
 
 type Review = { id: number; customer: string; menu: string; rating: number; comment: string; day: number };
-type GameSettings = { invertCamera: boolean; uiScale: number; showInteractionHints: boolean; graphicsPreset: "Low" | "Medium" | "High" | "Ultra"; cameraSensitivity: number; moveSpeed: number; showCrosshair: boolean; autosaveEnabled: boolean; gameSpeed: number; gameLanguage: "Indonesia" | "English"; isMuted: boolean };
-const defaultSettings: GameSettings = { invertCamera: false, uiScale: 1, showInteractionHints: true, graphicsPreset: "Medium", cameraSensitivity: 1, moveSpeed: 1, showCrosshair: true, autosaveEnabled: true, gameSpeed: 1, gameLanguage: "Indonesia", isMuted: false };
+type GameSettings = { audioVolume: number; invertCamera: boolean; uiScale: number; showInteractionHints: boolean; graphicsPreset: "Low" | "Medium" | "High" | "Ultra"; cameraSensitivity: number; moveSpeed: number; showCrosshair: boolean; autosaveEnabled: boolean; gameSpeed: number; gameLanguage: "Indonesia" | "English"; isMuted: boolean };
+const defaultSettings: GameSettings = { audioVolume: 0.65, invertCamera: false, uiScale: 1, showInteractionHints: true, graphicsPreset: "Medium", cameraSensitivity: 1, moveSpeed: 1, showCrosshair: true, autosaveEnabled: true, gameSpeed: 1, gameLanguage: "Indonesia", isMuted: false };
 function readSettings(): GameSettings {
   try { const raw = localStorage.getItem("barista-life-settings"); return raw ? { ...defaultSettings, ...JSON.parse(raw) } : defaultSettings; }
   catch { return defaultSettings; }
@@ -111,7 +111,9 @@ export default function App() {
   const [mainSettingsOpen, setMainSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"audio" | "graphics" | "controls" | "display" | "gameplay" | "language" | "about">("audio");
   const [invertCamera, setInvertCamera] = useState(settingsLoaded.invertCamera);
-  const [uiScale, setUiScale] = useState(settingsLoaded.uiScale);\n  const [showInteractionHints, setShowInteractionHints] = useState(settingsLoaded.showInteractionHints);\n  const [graphicsPreset, setGraphicsPreset] = useState<GameSettings["graphicsPreset"]>(settingsLoaded.graphicsPreset);
+  const [uiScale, setUiScale] = useState(settingsLoaded.uiScale);
+  const [showInteractionHints, setShowInteractionHints] = useState(settingsLoaded.showInteractionHints);
+  const [graphicsPreset, setGraphicsPreset] = useState<GameSettings["graphicsPreset"]>(settingsLoaded.graphicsPreset);
   const [cameraSensitivity, setCameraSensitivity] = useState(settingsLoaded.cameraSensitivity);
   const [moveSpeed, setMoveSpeed] = useState(settingsLoaded.moveSpeed);
   const [showCrosshair, setShowCrosshair] = useState(settingsLoaded.showCrosshair);
@@ -157,6 +159,7 @@ export default function App() {
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
   const [isMuted, setIsMuted] = useState(settingsLoaded.isMuted);
+  const [audioVolume, setAudioVolume] = useState(settingsLoaded.audioVolume);
   const [freeLook, setFreeLook] = useState(false);
   const joystickRef = useRef({ x: 0, y: 0 });
   const freeLookRef = useRef(false);
@@ -185,9 +188,40 @@ export default function App() {
   }, [cameraSensitivity, moveSpeed, invertCamera]);
 
   useEffect(() => {
-    const settings: GameSettings = { invertCamera, uiScale, showInteractionHints, graphicsPreset, cameraSensitivity, moveSpeed, showCrosshair, autosaveEnabled, gameSpeed, gameLanguage, isMuted };
+    const settings: GameSettings = { audioVolume, invertCamera, uiScale, showInteractionHints, graphicsPreset, cameraSensitivity, moveSpeed, showCrosshair, autosaveEnabled, gameSpeed, gameLanguage, isMuted };
     try { localStorage.setItem("barista-life-settings", JSON.stringify(settings)); } catch { /* Browser storage may be unavailable. */ }
-  }, [invertCamera, uiScale, showInteractionHints, graphicsPreset, cameraSensitivity, moveSpeed, showCrosshair, autosaveEnabled, gameSpeed, gameLanguage, isMuted]);
+  }, [audioVolume, invertCamera, uiScale, showInteractionHints, graphicsPreset, cameraSensitivity, moveSpeed, showCrosshair, autosaveEnabled, gameSpeed, gameLanguage, isMuted]);
+
+  useEffect(() => {
+    let audio: AudioContext | null = null;
+    const playSound = (event: Event) => {
+      if (isMuted || audioVolume <= 0) return;
+      const kind = (event as CustomEvent<string>).detail || "tap";
+      try {
+        audio ??= new AudioContext();
+        if (audio.state === "suspended") void audio.resume();
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        const now = audio.currentTime;
+        const tones: Record<string, [number, number, number]> = {
+          tap: [520, 0.045, 0.025], grinder: [115, 0.22, 0.035],
+          espresso: [190, 0.3, 0.03], success: [740, 0.12, 0.04],
+          error: [165, 0.16, 0.035]
+        };
+        const [frequency, duration, loudness] = tones[kind] ?? tones.tap;
+        oscillator.type = kind === "grinder" ? "sawtooth" : "sine";
+        oscillator.frequency.setValueAtTime(frequency, now);
+        if (kind === "success") oscillator.frequency.exponentialRampToValueAtTime(1040, now + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(loudness * audioVolume, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        oscillator.connect(gain); gain.connect(audio.destination);
+        oscillator.start(now); oscillator.stop(now + duration + 0.02);
+      } catch { /* Audio may be unavailable in the browser. */ }
+    };
+    window.addEventListener("barista-sound", playSound);
+    return () => { window.removeEventListener("barista-sound", playSound); void audio?.close(); };
+  }, [isMuted, audioVolume]);
 
   useEffect(() => {
     const toMinutes = (value: string) => {
@@ -681,6 +715,7 @@ export default function App() {
     const handleTarget = (e: Event) => {
       setActiveCustomer(null);
       setSelected((e as CustomEvent<Target>).detail);
+      window.dispatchEvent(new CustomEvent("barista-sound", { detail: "tap" }));
     };
     const handleCustomer = (e: Event) => {
       setSelected(null);
@@ -741,7 +776,9 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => { window.dispatchEvent(new CustomEvent("barista-graphics", { detail: graphicsPreset })); }, [graphicsPreset]);\n\n  const startLook = () => {
+  useEffect(() => { window.dispatchEvent(new CustomEvent("barista-graphics", { detail: graphicsPreset })); }, [graphicsPreset]);
+
+  const startLook = () => {
     setFreeLook((v) => !v);
     if (!freeLook && mountRef.current) mountRef.current.querySelector("canvas")?.requestPointerLock?.();
     else if (document.pointerLockElement) document.exitPointerLock();
@@ -758,7 +795,7 @@ export default function App() {
   return (
     <main className="game-shell" style={{ "--ui-scale": uiScale } as React.CSSProperties}>
       <div className="scene" ref={mountRef} />
-      {mainMenuOpen && <div className="main-menu-overlay"><div className="main-menu-panel"><div className="main-menu-kicker">A COFFEE SHOP EXPERIENCE</div><div className="main-menu-logo"><Coffee size={30}/></div><h1>BARISTA LIFE<br/><span>SIMULATOR</span></h1><p className="main-menu-subtitle">Bangun coffee shop impianmu, racik minuman, dan kembangkan bisnismu.</p><div className="main-menu-actions"><button className="main-menu-primary" onClick={() => { setMainMenuOpen(false); setMainSettingsOpen(false); }}>{loadedSave ? "LANJUTKAN PERMAINAN" : "PLAY"}</button><button onClick={() => { setMainMenuOpen(false); setSaveSlotsOpen(true); }}>LOAD GAME</button><button onClick={() => setMainSettingsOpen(value => !value)}>PENGATURAN</button></div>{mainSettingsOpen && <div className="settings-layout"><nav className="settings-tabs">{([["audio","Audio"],["graphics","Grafis"],["controls","Kontrol"],["display","Tampilan"],["gameplay","Gameplay"],["language","Bahasa"],["about","Tentang"]] as const).map(([key,label])=><button className={settingsTab===key?"active":""} key={key} onClick={()=>setSettingsTab(key)}>{label}</button>)}</nav><section className="settings-content"><strong>{settingsTab==="audio"?"AUDIO":settingsTab==="graphics"?"GRAFIS":settingsTab==="controls"?"KONTROL":settingsTab==="display"?"TAMPILAN":settingsTab==="gameplay"?"GAMEPLAY":settingsTab==="language"?"BAHASA":"TENTANG GAME"}</strong>{settingsTab==="audio"&&<><label>Suara game <button onClick={()=>setIsMuted(v=>!v)}>{isMuted?"MUTE":"AKTIF"}</button></label><p>Kontrol mute sudah disiapkan. Audio musik dan efek belum diimplementasikan pada prototype ini.</p></>}{settingsTab==="graphics"&&<><label>Kualitas grafis<select value={graphicsPreset} onChange={e=>setGraphicsPreset(e.target.value as typeof graphicsPreset)}><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label><p>Preset mengatur resolusi render dan kualitas bayangan.</p></>}{settingsTab==="controls"&&<><label>Sensitivitas kamera <b>{cameraSensitivity.toFixed(1)}×</b></label><input type="range" min="0.5" max="2" step="0.1" value={cameraSensitivity} onChange={e=>setCameraSensitivity(Number(e.target.value))}/><label>Kecepatan gerak <b>{moveSpeed.toFixed(1)}×</b></label><input type="range" min="0.5" max="1.8" step="0.1" value={moveSpeed} onChange={e=>setMoveSpeed(Number(e.target.value))}/><label>Arah kamera vertikal <button onClick={()=>setInvertCamera(v=>!v)}>{invertCamera?"TERBALIK":"NORMAL"}</button></label></>}{settingsTab==="display"&&<><label>Crosshair <button onClick={()=>setShowCrosshair(v=>!v)}>{showCrosshair?"TAMPIL":"SEMBUNYI"}</button></label><label>Petunjuk interaksi <button onClick={()=>setShowInteractionHints(v=>!v)}>{showInteractionHints?"TAMPIL":"SEMBUNYI"}</button></label><label>Ukuran antarmuka<select value={uiScale} onChange={e=>setUiScale(Number(e.target.value))}><option value={0.85}>Kecil · 85%</option><option value={1}>Normal · 100%</option><option value={1.15}>Besar · 115%</option></select></label></>}{settingsTab==="gameplay"&&<><label>Autosave <button onClick={()=>setAutosaveEnabled(v=>!v)}>{autosaveEnabled?"AKTIF":"NONAKTIF"}</button></label><label>Kecepatan waktu <select value={gameSpeed} onChange={e=>setGameSpeed(Number(e.target.value))}><option value={1}>Normal · 1×</option><option value={2}>Cepat · 2×</option><option value={3}>Sangat cepat · 3×</option></select></label></>}{settingsTab==="language"&&<><label>Bahasa menu <select value={gameLanguage} onChange={e=>setGameLanguage(e.target.value as typeof gameLanguage)}><option>Indonesia</option><option>English</option></select></label><p>Pilihan bahasa tersimpan; penerjemahan seluruh isi game akan diterapkan bertahap.</p></>}{settingsTab==="about"&&<><p><b>BARISTA LIFE SIMULATOR</b><br/>Browser coffee shop simulator<br/>Build 0.1.0 · Prototype</p></>}</section></div>}<div className="main-menu-footer">BARISTA LIFE SIMULATOR <span>·</span> EARLY ACCESS</div></div></div>}
+      {mainMenuOpen && <div className="main-menu-overlay"><div className="main-menu-panel"><div className="main-menu-kicker">A COFFEE SHOP EXPERIENCE</div><div className="main-menu-logo"><Coffee size={30}/></div><h1>BARISTA LIFE<br/><span>SIMULATOR</span></h1><p className="main-menu-subtitle">Bangun coffee shop impianmu, racik minuman, dan kembangkan bisnismu.</p><div className="main-menu-actions"><button className="main-menu-primary" onClick={() => { setMainMenuOpen(false); setMainSettingsOpen(false); }}>{loadedSave ? "LANJUTKAN PERMAINAN" : "PLAY"}</button><button onClick={() => { setMainMenuOpen(false); setSaveSlotsOpen(true); }}>LOAD GAME</button><button onClick={() => setMainSettingsOpen(value => !value)}>PENGATURAN</button></div>{mainSettingsOpen && <div className="settings-layout"><nav className="settings-tabs">{([["audio","Audio"],["graphics","Grafis"],["controls","Kontrol"],["display","Tampilan"],["gameplay","Gameplay"],["language","Bahasa"],["about","Tentang"]] as const).map(([key,label])=><button className={settingsTab===key?"active":""} key={key} onClick={()=>setSettingsTab(key)}>{label}</button>)}</nav><section className="settings-content"><strong>{settingsTab==="audio"?"AUDIO":settingsTab==="graphics"?"GRAFIS":settingsTab==="controls"?"KONTROL":settingsTab==="display"?"TAMPILAN":settingsTab==="gameplay"?"GAMEPLAY":settingsTab==="language"?"BAHASA":"TENTANG GAME"}</strong>{settingsTab==="audio"&&<><label>Suara game <button onClick={()=>setIsMuted(v=>!v)}>{isMuted?"MUTE":"AKTIF"}</button></label><label>Volume efek suara <b>{Math.round(audioVolume * 100)}%</b></label><input type="range" min="0" max="1" step="0.05" value={audioVolume} onChange={e=>setAudioVolume(Number(e.target.value))}/><button onClick={()=>window.dispatchEvent(new CustomEvent("barista-sound",{detail:"success"}))}>UJI SUARA</button><p>Efek suara antarmuka dibuat langsung di browser. Musik latar dan rekaman suara mesin belum tersedia.</p></>}{settingsTab==="graphics"&&<><label>Kualitas grafis<select value={graphicsPreset} onChange={e=>setGraphicsPreset(e.target.value as typeof graphicsPreset)}><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label><p>Preset mengatur resolusi render dan kualitas bayangan.</p></>}{settingsTab==="controls"&&<><label>Sensitivitas kamera <b>{cameraSensitivity.toFixed(1)}×</b></label><input type="range" min="0.5" max="2" step="0.1" value={cameraSensitivity} onChange={e=>setCameraSensitivity(Number(e.target.value))}/><label>Kecepatan gerak <b>{moveSpeed.toFixed(1)}×</b></label><input type="range" min="0.5" max="1.8" step="0.1" value={moveSpeed} onChange={e=>setMoveSpeed(Number(e.target.value))}/><label>Arah kamera vertikal <button onClick={()=>setInvertCamera(v=>!v)}>{invertCamera?"TERBALIK":"NORMAL"}</button></label></>}{settingsTab==="display"&&<><label>Crosshair <button onClick={()=>setShowCrosshair(v=>!v)}>{showCrosshair?"TAMPIL":"SEMBUNYI"}</button></label><label>Petunjuk interaksi <button onClick={()=>setShowInteractionHints(v=>!v)}>{showInteractionHints?"TAMPIL":"SEMBUNYI"}</button></label><label>Ukuran antarmuka<select value={uiScale} onChange={e=>setUiScale(Number(e.target.value))}><option value={0.85}>Kecil · 85%</option><option value={1}>Normal · 100%</option><option value={1.15}>Besar · 115%</option></select></label></>}{settingsTab==="gameplay"&&<><label>Autosave <button onClick={()=>setAutosaveEnabled(v=>!v)}>{autosaveEnabled?"AKTIF":"NONAKTIF"}</button></label><label>Kecepatan waktu <select value={gameSpeed} onChange={e=>setGameSpeed(Number(e.target.value))}><option value={1}>Normal · 1×</option><option value={2}>Cepat · 2×</option><option value={3}>Sangat cepat · 3×</option></select></label></>}{settingsTab==="language"&&<><label>Bahasa menu <select value={gameLanguage} onChange={e=>setGameLanguage(e.target.value as typeof gameLanguage)}><option>Indonesia</option><option>English</option></select></label><p>Pilihan bahasa tersimpan; penerjemahan seluruh isi game akan diterapkan bertahap.</p></>}{settingsTab==="about"&&<><p><b>BARISTA LIFE SIMULATOR</b><br/>Browser coffee shop simulator<br/>Build 0.1.0 · Prototype</p></>}</section></div>}<div className="main-menu-footer">BARISTA LIFE SIMULATOR <span>·</span> EARLY ACCESS</div></div></div>}
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span></div></div>
         <div className="top-status"><span className="live-dot" /> {shopOpen ? "TOKO BUKA" : "TOKO TUTUP"} {promoSeconds > 0 && <><i /> PROMO AKTIF</>} <i /> DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</div>
