@@ -864,6 +864,15 @@ export default function App() {
       addBox("neighbor-door-handle", x + width * .22 - .32, 1.25, z + 2.81, .045, .28, .045, mat("#d2b77b", .35, .65));
       addBox("neighbor-plinth", x, .16, z + 2.64, width + .08, .22, .18, trim);
       addBox("neighbor-roof-edge", x, height + .28, z + 2.55, width + .45, .12, .28, mat("#555950"));
+      // Facade depth: corner columns, upper-floor windows, sill, rain pipe and entrance steps.
+      for (const side of [-1, 1]) {
+        addBox("neighbor-facade-column", x + side * (width * .46), height / 2, z + 2.72, .16, height, .18, trim);
+        addBox("neighbor-upper-window", x + side * width * .23, height - 2.45, z + 2.68, width * .27, .82, .075, glass);
+        addBox("neighbor-upper-window-sill", x + side * width * .23, height - 2.88, z + 2.76, width * .31, .09, .22, trim);
+      }
+      addBox("neighbor-rain-downpipe", x + width * .48, height / 2, z + 2.84, .075, height, .075, mat("#777e79", .35, .55));
+      addBox("neighbor-door-step", x + width * .22, .12, z + 3.02, 1.35, .22, .62, mat("#8b8b82"));
+      addBox("neighbor-sign-light-bar", x, height - .67, z + 2.78, width * .72, .045, .07, mat("#e1c58d", .25, .5));
       const signCanvas = document.createElement("canvas");
       signCanvas.width = 512; signCanvas.height = 128;
       const signContext = signCanvas.getContext("2d");
@@ -934,6 +943,38 @@ export default function App() {
       body.position.y = .68; group.add(body);
       const cabin = new THREE.Mesh(new RoundedBoxGeometry(1.15, .52, .94, 4, .1), windowMat);
       cabin.position.set(-.12, 1.22, 0); group.add(cabin);
+      // Automotive trim: windshield pillars, side glass divisions, bumpers, grille and mirrors.
+      const trimMat = mat("#252a29", .38, .28);
+      const chromeMat = mat("#aeb8b4", .24, .72);
+      for (const side of [-1, 1]) {
+        const sideWindow = new THREE.Mesh(new RoundedBoxGeometry(.72, .34, .018, 3, .025), windowMat);
+        sideWindow.position.set(-.12, 1.25, side * .478); group.add(sideWindow);
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(.045, .43, .055), trimMat);
+        pillar.position.set(-.12, 1.23, side * .49); group.add(pillar);
+        const mirrorStem = new THREE.Mesh(new THREE.BoxGeometry(.12, .035, .035), trimMat);
+        mirrorStem.position.set(.36, 1.24, side * .55); group.add(mirrorStem);
+        const mirror = new THREE.Mesh(new RoundedBoxGeometry(.13, .09, .07, 3, .02), chromeMat);
+        mirror.position.set(.42, 1.27, side * .59); group.add(mirror);
+        const doorLine = new THREE.Mesh(new THREE.BoxGeometry(.012, .36, .012), trimMat);
+        doorLine.position.set(-.55, .75, side * .565); group.add(doorLine);
+        const handle = new THREE.Mesh(new RoundedBoxGeometry(.13, .035, .025, 3, .01), chromeMat);
+        handle.position.set(-.35, .86, side * .575); group.add(handle);
+      }
+      const grille = new THREE.Mesh(new RoundedBoxGeometry(.28, .2, .035, 3, .025), trimMat);
+      grille.position.set(1.09, .62, 0); group.add(grille);
+      for (let bar = -2; bar <= 2; bar++) {
+        const grilleBar = new THREE.Mesh(new THREE.BoxGeometry(.012, .15, .012), chromeMat);
+        grilleBar.position.set(1.115, .62, bar * .045); group.add(grilleBar);
+      }
+      const frontBumper = new THREE.Mesh(new RoundedBoxGeometry(.12, .1, 1.02, 3, .025), chromeMat);
+      frontBumper.position.set(1.08, .39, 0); group.add(frontBumper);
+      const rearBumper = new THREE.Mesh(new RoundedBoxGeometry(.12, .1, 1.02, 3, .025), chromeMat);
+      rearBumper.position.set(-1.08, .39, 0); group.add(rearBumper);
+      const plateMat = mat("#e6e8df", .45, .15);
+      for (const px of [-1.145, 1.145]) {
+        const plate = new THREE.Mesh(new RoundedBoxGeometry(.025, .11, .28, 3, .012), plateMat);
+        plate.position.set(px, .54, 0); group.add(plate);
+      }
       const wheels: THREE.Mesh[] = [];
       for (const wx of [-.68, .68]) for (const wz of [-.53, .53]) {
         const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .13, 12), mat("#202321"));
