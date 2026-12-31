@@ -1418,6 +1418,47 @@ export default function App() {
       label.castShadow = false;
       scene.add(label);
     });
+
+    // Customer-facing takeaway service details: lids, sleeves and drink tray.
+    const takeawayCupMat = mat("#f1efe7", .62);
+    for (let i = 0; i < 2; i++) {
+      const x = 2.25 + i * .42;
+      addCylinder("takeaway-cup-body", x, 1.16, 2.72, .105, .082, .25, takeawayCupMat, "table");
+      addCylinder("takeaway-cup-rim", x, 1.29, 2.72, .106, .106, .025, mat("#d8d8d0"), "table");
+      addCylinder("takeaway-cup-lid", x, 1.315, 2.72, .11, .11, .035, darkMat, "table");
+      addCylinder("takeaway-cup-lid-mouth", x, 1.338, 2.72, .035, .035, .012, mat("#d9ddd7"), "table");
+      addRounded("takeaway-cup-sleeve", x, 1.13, 2.72, .18, .085, .18, .012, mat("#c5b69d"), "table");
+      addRounded("takeaway-cup-sleeve-band", x, 1.13, 2.625, .13, .012, .008, .004, mat("#7c7568"), "table");
+    }
+    // Serving tray with anti-slip surface, raised rim and two ready-to-serve drinks.
+    addRounded("serving-tray-base", 3.08, 1.045, 1.95, .78, .045, .52, .055, darkMat, "table");
+    addRounded("serving-tray-inner", 3.08, 1.072, 1.95, .66, .012, .4, .035, mat("#555e58"), "table");
+    for (const x of [2.7, 3.46]) addRounded("serving-tray-side-rim", x, 1.085, 1.95, .035, .065, .52, .015, metalMat, "table");
+    for (const z of [1.69, 2.21]) addRounded("serving-tray-end-rim", 3.08, 1.085, z, .78, .065, .035, .015, metalMat, "table");
+    addCylinder("served-iced-cup", 2.92, 1.22, 1.92, .095, .075, .25, mat("#d8e0d9", .2), "table");
+    addCylinder("served-cup-lid", 2.92, 1.35, 1.92, .098, .098, .025, metalMat, "table");
+    addCylinder("served-cup-straw", 2.92, 1.52, 1.92, .009, .009, .32, mat("#e9e5d9"), "table");
+    addCylinder("served-hot-cup", 3.24, 1.2, 1.92, .085, .07, .21, takeawayCupMat, "table");
+    addCylinder("served-hot-cup-lid", 3.24, 1.315, 1.92, .09, .09, .025, darkMat, "table");
+    // Stirrer jar and individual paper-wrapped stirrers.
+    addCylinder("stirrer-holder", 3.62, 1.14, 2.48, .075, .075, .19, mat("#d8d2c5"), "table");
+    for (let i = 0; i < 6; i++) {
+      const stirrer = addCylinder("wooden-stirrer", 3.58 + (i % 3) * .035, 1.29, 2.46 + Math.floor(i / 3) * .035, .006, .006, .25, mat("#b48a5a"), "table");
+      stirrer.rotation.z = (i - 2.5) * .035;
+    }
+    // Condiment organizer with toothpicks and small sugar sachets.
+    addRounded("condiment-organizer", 2.18, 1.13, 2.15, .28, .16, .22, .025, darkMat, "table");
+    for (let i = 0; i < 4; i++) {
+      addRounded("sugar-sachet", 2.08 + i * .065, 1.225, 2.1, .045, .13, .012, .006, mat("#eee9dc"), "table");
+    }
+    addCylinder("toothpick-cup", 2.18, 1.25, 2.25, .045, .045, .13, mat("#b7a17d"), "table");
+    for (let i = 0; i < 5; i++) addCylinder("toothpick", 2.15 + i * .012, 1.36, 2.25, .003, .003, .16, mat("#d5b27e"), "table");
+    // Small coasters and a subtle menu tent on the customer table.
+    addCylinder("drink-coaster", 3.72, 1.025, 2.0, .13, .13, .018, mat("#a99b83"), "table");
+    addRounded("table-menu-base", 3.72, 1.13, 2.82, .24, .025, .18, .015, darkMat, "table");
+    addRounded("table-menu-card", 3.72, 1.25, 2.82, .22, .22, .018, .012, mat("#eeeae0"), "table");
+    addRounded("menu-card-accent", 3.72, 1.27, 2.805, .14, .012, .008, .004, mat("#8a9a8c"), "table");
+
     //
     // Decorative plant.
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.42, 16), mat("#b9a58d"));
