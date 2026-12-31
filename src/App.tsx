@@ -968,6 +968,7 @@ export default function App() {
         }
         if (stationAnimationLeft <= 0) {
           grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false; latteArt.visible = false; fryerBasket.visible = false;
+          if (stoveFlameRef) stoveFlameRef.visible = false; if (cookingPotRef) cookingPotRef.visible = false; if (potWaterRef) potWaterRef.visible = false;
           latteArt.scale.setScalar(1); latteArt.rotation.y = 0;
           fryerBasket.position.y = 1.68; fryerBasket.rotation.x = 0;
           if (potWaterRef) { potWaterRef.position.y = 1.91; potWaterRef.scale.setScalar(1); }
