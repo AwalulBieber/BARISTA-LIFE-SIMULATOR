@@ -151,3 +151,12 @@ button{font:inherit}
 .map-pin{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;color:#242821;font-size:18px;text-shadow:0 1px 1px #fff}.map-pin small{font-size:8px;font-weight:800;white-space:nowrap}.shop-pin{left:19%;top:31%}.home-pin{right:17%;top:61%}.town-pin{right:17%;top:17%}
 .phone-footer{display:flex;justify-content:space-between;align-items:center;padding-top:11px;border-top:1px solid #ffffff19;color:#9ca398;font-size:8px;letter-spacing:1px}
 @media(max-width:700px){.phone-device{width:min(360px,calc(100vw - 24px));height:min(680px,calc(100vh - 24px));padding:22px 15px 13px}.phone-launch{width:32px;height:32px}.phone-app-grid button{min-height:96px}.phone-map{height:240px}}
+
+
+.promo-actions{display:grid;gap:8px;margin:12px 0}
+.promo-actions button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:11px 12px;border:1px solid #ffffff24;border-radius:10px;background:#e2d2b7;color:#25251f;text-align:left}
+.promo-actions button strong{font-size:11px}
+.promo-actions button small{font-size:9px;opacity:.78}
+.promo-actions button:disabled{opacity:.38;cursor:not-allowed}
+.review-list{display:flex;flex-direction:column;gap:2px}
+.review-list .phone-post{margin:7px 0}
