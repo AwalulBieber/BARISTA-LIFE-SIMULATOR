@@ -229,8 +229,9 @@ export default function App() {
   }, [reputation.boost]);
 
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("barista-city-event-boost", { detail: cityEventMultiplier }));
-  }, [cityEventMultiplier]);
+    const weatherDemandMultiplier = cityEvent === "Hujan Deras" ? 1 : weather === "Hujan" ? 0.85 : weather === "Mendung" ? 0.95 : 1;
+    window.dispatchEvent(new CustomEvent("barista-city-event-boost", { detail: cityEventMultiplier * weatherDemandMultiplier }));
+  }, [cityEventMultiplier, cityEvent, weather]);
 
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("barista-city-weather", { detail: weather }));
