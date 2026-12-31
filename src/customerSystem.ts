@@ -97,6 +97,7 @@ function makeCustomer(name: string, index: number) {
 export function createCustomerSystem(scene: THREE.Scene) {
   const customers: Customer[] = [];
   let spawnTimer = 3;
+  let shopOpen = true;
   let serial = 0;
   const seats = [new THREE.Vector3(2.35, 0, -1), new THREE.Vector3(4.0, 0, -1), new THREE.Vector3(3.15, 0, -1.85)];
   const clock = new THREE.Clock();
@@ -124,10 +125,12 @@ export function createCustomerSystem(scene: THREE.Scene) {
 
   function update(delta?: number) {
     const dt = Math.min(delta ?? clock.getDelta(), 0.05);
-    spawnTimer -= dt;
-    if (spawnTimer <= 0) {
-      spawn();
-      spawnTimer = 9 + Math.random() * 8;
+    if (shopOpen) {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawn();
+        spawnTimer = 9 + Math.random() * 8;
+      }
     }
     for (let i = customers.length - 1; i >= 0; i--) {
       const c = customers[i];
@@ -186,6 +189,10 @@ export function createCustomerSystem(scene: THREE.Scene) {
 
   return {
     update,
+    setOpen(value: boolean) {
+      shopOpen = value;
+      if (value) spawnTimer = Math.min(spawnTimer, 2);
+    },
     getPickables() {
       const items: THREE.Object3D[] = [];
       customers.forEach((c) => c.root.traverse((o) => { if (o instanceof THREE.Mesh) items.push(o); }));
