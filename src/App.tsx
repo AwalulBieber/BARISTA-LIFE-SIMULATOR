@@ -1079,6 +1079,15 @@ export default function App() {
     addRounded("digital-scale-platform", 1.05, 1.34, -2.0, 0.62, 0.045, 0.48, 0.025, metalMat, "scale");
     addRounded("digital-scale-display", 1.05, 1.32, -1.68, 0.3, 0.045, 0.1, 0.012, mat("#263b36"), "scale");
     addBox("digital-scale-readout", 1.05, 1.35, -1.67, 0.2, 0.012, 0.045, mat("#8ed6ae"), "scale");
+    // Precision scale details: tactile keys, anti-slip feet and weighing-bowl rim.
+    for (const x of [0.82, 1.05, 1.28]) {
+      const key = addRounded("scale-control-key", x, 1.32, -1.755, 0.075, 0.025, 0.035, 0.012, mat("#c2c8c2", .32, .45), "scale");
+      key.userData.target = "scale";
+    }
+    for (const x of [0.79, 1.31]) for (const z of [-2.21, -1.79]) {
+      addCylinder("scale-rubber-foot", x, 1.18, z, 0.045, 0.045, 0.055, mat("#171a18"), "scale");
+    }
+    addRounded("scale-platform-rim", 1.05, 1.365, -2.0, 0.66, 0.018, 0.52, 0.012, mat("#d8ddd8", .3, .55), "scale");
     // Grinder with a transparent bean hopper and adjustment collar.
     addRounded("grinder-base", 0.0, 1.46, -2.0, 0.5, 0.52, 0.5, 0.09, darkMat, "grinder");
     addCylinder("grinder-collar", 0, 1.76, -2.0, 0.22, 0.22, 0.1, metalMat, "grinder");
@@ -1089,6 +1098,19 @@ export default function App() {
     scene.add(hopper);
     addRounded("grinder-lid", 0, 2.25, -2.0, 0.39, 0.08, 0.39, 0.035, darkMat, "grinder");
     addRounded("grinder-button", 0, 1.52, -1.73, 0.13, 0.09, 0.035, 0.02, mat("#d9b77e"), "grinder");
+    // Bean hopper contents, grind outlet, portafilter fork and dose controls.
+    const beanMat = mat("#5a3825", .85, .02);
+    for (let i = 0; i < 18; i++) {
+      const angle = i * 2.399;
+      const radius = .045 + (i % 4) * .026;
+      const bean = new THREE.Mesh(new THREE.SphereGeometry(.027, 8, 6), beanMat);
+      bean.scale.set(1.35, .72, .8);
+      bean.position.set(Math.cos(angle) * radius, 1.91 + (i % 3) * .065, -2.0 + Math.sin(angle) * radius);
+      bean.userData.target = "grinder"; scene.add(bean);
+    }
+    addRounded("grinder-chute", 0, 1.34, -1.72, .18, .12, .16, .025, darkMat, "grinder");
+    addRounded("grinder-portafilter-fork", 0, 1.27, -1.62, .3, .035, .12, .012, metalMat, "grinder");
+    addCylinder("grinder-dose-dial", .22, 1.58, -1.73, .055, .055, .045, metalMat, "grinder");
     addBox("shelf", -0.5, 2.85, -5.55, 4.2, 0.12, 0.5, woodMat);
     for (let i = 0; i < 5; i++) {
       const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.42, 16), mat(["#b98b55", "#d6c6a5", "#8b9b85"][i % 3]));
@@ -1103,12 +1125,26 @@ export default function App() {
     addBox("fryer-oil", 2.15, 1.53, -2.0, 0.7, 0.025, 0.54, mat("#8a683b", 0.22), "fryer");
     addRounded("fryer-control", 2.15, 1.15, -1.56, 0.35, 0.2, 0.04, 0.025, mat("#b9c6bc"), "fryer");
     addCylinder("fryer-knob", 2.15, 1.15, -1.52, 0.055, 0.055, 0.05, mat("#343b36", 0.3, 0.4), "fryer");
+    addRounded("fryer-control-label", 2.15, 1.3, -1.555, .22, .035, .018, .008, mat("#e0e1d8"), "fryer");
+    addRounded("fryer-side-panel", 2.66, 1.02, -2.0, .045, .62, .62, .018, mat("#555c57"), "fryer");
+    // Basket wire grid and insulated grip.
+    for (let i = -2; i <= 2; i++) {
+      addBox("fryer-basket-wire", 2.15 + i * .105, 1.735, -2.0, .012, .012, .42, metalMat, "fryer");
+      addBox("fryer-basket-crosswire", 2.15, 1.735, -2.0 + i * .075, .58, .012, .012, metalMat, "fryer");
+    }
     let stoveFlameRef: THREE.Mesh | null = null;
     let cookingPotRef: THREE.Mesh | null = null;
     let potWaterRef: THREE.Mesh | null = null;
     // Compact single-burner stove and cooking pot.
     addRounded("stove-body", 4.15, 1.0, -2.0, 1.05, 0.72, 0.85, 0.08, darkMat, "stove");
     addCylinder("stove-burner", 4.15, 1.4, -2.0, 0.29, 0.29, 0.08, metalMat, "stove");
+    for (let i = 0; i < 8; i++) {
+      const angle = i * Math.PI / 4;
+      const grateArm = addBox("stove-pan-support", 4.15 + Math.cos(angle) * .22, 1.45, -2.0 + Math.sin(angle) * .22, .32, .045, .055, darkMat, "stove");
+      grateArm.rotation.y = -angle;
+    }
+    addCylinder("stove-control-knob", 4.15, 1.12, -1.555, .075, .075, .06, mat("#bfc5bf", .28, .55), "stove");
+    addRounded("stove-front-panel", 4.15, .96, -1.565, .52, .16, .045, .02, mat("#424944"), "stove");
     const stoveFlame = addCylinder("stove-flame", 4.15, 1.47, -2.0, 0.22, 0.22, 0.05, mat("#e58a43", 0.32), "stove");
     stoveFlame.visible = false;
     const cookingPot = addCylinder("cooking-pot", 4.15, 1.72, -2.0, 0.32, 0.32, 0.42, metalMat, "stove");
@@ -1129,6 +1165,10 @@ export default function App() {
     const toastSliceRight = addRounded("toaster-bread-right", 5.42, 1.98, -2.0, 0.15, 0.34, 0.29, 0.035, mat("#d7a45d"), "toaster");
     toastSliceLeft.visible = false; toastSliceRight.visible = false;
     const toasterLever = addRounded("toaster-lever", 5.67, 1.48, -1.82, 0.07, 0.24, 0.07, 0.02, mat("#b7c1ba"), "toaster");
+    addCylinder("toaster-browning-dial", 5.68, 1.32, -1.82, .065, .065, .055, darkMat, "toaster");
+    addBox("toaster-indicator-window", 5.25, 1.48, -1.675, .14, .055, .018, mat("#8ec7a1", .25), "toaster");
+    addRounded("toaster-base-tray", 5.25, 1.12, -2.0, .72, .045, .5, .025, darkMat, "toaster");
+    for (const x of [4.95, 5.55]) addCylinder("toaster-rubber-foot", x, 1.105, -2.0, .045, .045, .07, mat("#171a18"), "toaster");
     // Customer seating zone: separated from the preparation line and circulation path.
     addRounded("table-top", 3.05, 0.95, 2.45, 1.5, 0.12, 1.2, 0.12, woodMat, "table");
     addCylinder("table-pedestal", 3.05, 0.47, 2.45, 0.22, 0.28, 0.86, darkMat, "table");
