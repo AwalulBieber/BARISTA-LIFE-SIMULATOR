@@ -21,7 +21,15 @@ const decorationCatalog: DecorationItem[] = [
   { key: "rug", name: "Karpet area santai", detail: "Karpet warna netral", price: 225000 },
   { key: "wall-shelf", name: "Rak dinding", detail: "Rak dekorasi tambahan", price: 320000 }
 ];
-const progressionLevels = [\n  { name: "Kedai Baru", xp: 0, subtitle: "Mulai bangun nama kedaimu." },\n  { name: "Kedai Berkembang", xp: 150, subtitle: "Pelanggan mulai mengenal kedai." },\n  { name: "Kedai Ramai", xp: 400, subtitle: "Operasional semakin stabil." },\n  { name: "Coffee Shop Favorit", xp: 800, subtitle: "Kedai punya pelanggan setia." },\n  { name: "Ikon Kota", xp: 1400, subtitle: "Bisnis kopi yang dikenal luas." }\n];\n\nconst menuPrices: Record<string, number> = {
+const progressionLevels = [
+  { name: "Kedai Baru", xp: 0, subtitle: "Mulai bangun nama kedaimu." },
+  { name: "Kedai Berkembang", xp: 150, subtitle: "Pelanggan mulai mengenal kedai." },
+  { name: "Kedai Ramai", xp: 400, subtitle: "Operasional semakin stabil." },
+  { name: "Coffee Shop Favorit", xp: 800, subtitle: "Kedai punya pelanggan setia." },
+  { name: "Ikon Kota", xp: 1400, subtitle: "Bisnis kopi yang dikenal luas." }
+];
+
+const menuPrices: Record<string, number> = {
   "Es Kopi Susu": 18000, "Kopi Susu Gula Aren": 20000, "Vanilla Latte": 22000, "Caramel Latte": 22000,
   "Hazelnut Latte": 22000, "Butterscotch Latte": 23000, "Tiramisu Latte": 23000, Mocha: 22000,
   Cappuccino: 20000, "Cafe Latte": 20000, "Flat White": 20000, "Iced Latte": 19000,
@@ -333,7 +341,8 @@ export default function App() {
   const [utilityAccrued, setUtilityAccrued] = useState(60000);
   const [revenue, setRevenue] = useState(loadedSave?.revenue ?? 0);
   const [expenses, setExpenses] = useState(loadedSave?.expenses ?? 0);
-  const [servedCount, setServedCount] = useState(loadedSave?.servedCount ?? 0);\n  const [progressionXp, setProgressionXp] = useState(loadedSave?.progressionXp ?? (loadedSave?.servedCount ?? 0) * 50);
+  const [servedCount, setServedCount] = useState(loadedSave?.servedCount ?? 0);
+  const [progressionXp, setProgressionXp] = useState(loadedSave?.progressionXp ?? (loadedSave?.servedCount ?? 0) * 50);
   const [menuSales, setMenuSales] = useState<Record<string, number>>(loadedSave?.menuSales ?? {});
   const [menuPriceOverrides, setMenuPriceOverrides] = useState<Record<string, number>>(loadedSave?.menuPriceOverrides ?? {});
   const [supplierQuantities, setSupplierQuantities] = useState<Partial<Record<IngredientKey, number>>>({});
@@ -506,7 +515,21 @@ export default function App() {
     setSupplierMessage(name + " aktif selama 3 jam waktu simulasi.");
   };
 
-  const averageRating = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;\n  const shopLevelIndex = progressionLevels.reduce((current, level, index) => progressionXp >= level.xp ? index : current, 0);\n  const shopLevel = progressionLevels[shopLevelIndex];\n  const nextShopLevel = progressionLevels[shopLevelIndex + 1];\n  const levelProgress = nextShopLevel ? Math.min(100, ((progressionXp - shopLevel.xp) / (nextShopLevel.xp - shopLevel.xp)) * 100) : 100;\n  const regularCustomerCount = Object.values(loyaltyVisits).filter(count => count >= 2).length;\n  const achievements = [\n    { id: "first-cup", title: "Cangkir Pertama", detail: "Selesaikan pesanan pertamamu.", unlocked: servedCount >= 1, progress: Math.min(servedCount, 1), target: 1 },\n    { id: "ten-orders", title: "Mulai Dikenal", detail: "Selesaikan 10 pesanan.", unlocked: servedCount >= 10, progress: Math.min(servedCount, 10), target: 10 },\n    { id: "fifty-orders", title: "Barista Produktif", detail: "Selesaikan 50 pesanan.", unlocked: servedCount >= 50, progress: Math.min(servedCount, 50), target: 50 },\n    { id: "five-days", title: "Konsisten Buka", detail: "Bertahan sampai hari ke-5.", unlocked: dayNumber >= 5, progress: Math.min(dayNumber, 5), target: 5 },\n    { id: "regulars", title: "Punya Pelanggan Setia", detail: "Miliki 3 pelanggan yang kembali.", unlocked: regularCustomerCount >= 3, progress: Math.min(regularCustomerCount, 3), target: 3 },\n    { id: "interior", title: "Kedai Nyaman", detail: "Miliki 5 dekorasi interior.", unlocked: ownedDecorations.length >= 5, progress: Math.min(ownedDecorations.length, 5), target: 5 },\n    { id: "revenue", title: "Omzet Pertama", detail: "Raih omzet Rp1.000.000.", unlocked: revenue >= 1000000, progress: Math.min(revenue, 1000000), target: 1000000 }\n  ];
+  const averageRating = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;
+  const shopLevelIndex = progressionLevels.reduce((current, level, index) => progressionXp >= level.xp ? index : current, 0);
+  const shopLevel = progressionLevels[shopLevelIndex];
+  const nextShopLevel = progressionLevels[shopLevelIndex + 1];
+  const levelProgress = nextShopLevel ? Math.min(100, ((progressionXp - shopLevel.xp) / (nextShopLevel.xp - shopLevel.xp)) * 100) : 100;
+  const regularCustomerCount = Object.values(loyaltyVisits).filter(count => count >= 2).length;
+  const achievements = [
+    { id: "first-cup", title: "Cangkir Pertama", detail: "Selesaikan pesanan pertamamu.", unlocked: servedCount >= 1, progress: Math.min(servedCount, 1), target: 1 },
+    { id: "ten-orders", title: "Mulai Dikenal", detail: "Selesaikan 10 pesanan.", unlocked: servedCount >= 10, progress: Math.min(servedCount, 10), target: 10 },
+    { id: "fifty-orders", title: "Barista Produktif", detail: "Selesaikan 50 pesanan.", unlocked: servedCount >= 50, progress: Math.min(servedCount, 50), target: 50 },
+    { id: "five-days", title: "Konsisten Buka", detail: "Bertahan sampai hari ke-5.", unlocked: dayNumber >= 5, progress: Math.min(dayNumber, 5), target: 5 },
+    { id: "regulars", title: "Punya Pelanggan Setia", detail: "Miliki 3 pelanggan yang kembali.", unlocked: regularCustomerCount >= 3, progress: Math.min(regularCustomerCount, 3), target: 3 },
+    { id: "interior", title: "Kedai Nyaman", detail: "Miliki 5 dekorasi interior.", unlocked: ownedDecorations.length >= 5, progress: Math.min(ownedDecorations.length, 5), target: 5 },
+    { id: "revenue", title: "Omzet Pertama", detail: "Raih omzet Rp1.000.000.", unlocked: revenue >= 1000000, progress: Math.min(revenue, 1000000), target: 1000000 }
+  ];
   const reputation = reviews.length >= 25 && averageRating >= 4.7
     ? { name: "Favorit Kota", detail: "Toko favorit pelanggan", boost: 1.35, next: "Reputasi maksimal tercapai" }
     : reviews.length >= 10 && averageRating >= 4.2
