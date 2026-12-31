@@ -1295,6 +1295,7 @@ export default function App() {
           const latteMenu = /latte|cappuccino|flat white|kopi susu/i.test(activeOrder.order);
           if (selected.id === "counter" && action === "finish" && latteMenu) {
             setLatteArtPattern("heart");
+            window.dispatchEvent(new CustomEvent("barista-latte-art-pattern", { detail: "heart" }));
             setLatteArtStep(0);
             setLatteArtFeedback("Pilih pola, lalu ikuti gerakan pitcher di layar.");
             setLatteArtOpen(true);
