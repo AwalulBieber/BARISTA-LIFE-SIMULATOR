@@ -1,0 +1,186 @@
+import * as THREE from "three";
+
+type Customer = {
+  root: THREE.Group;
+  name: string;
+  phase: "enter" | "walk" | "sit" | "leave";
+  target: THREE.Vector3;
+  speed: number;
+  wait: number;
+  bob: number;
+};
+
+const firstNames = ["Aditya", "Rizky", "Dimas", "Fajar", "Raka", "Nadia", "Aulia", "Putri", "Intan", "Salsa", "Bagas", "Rani", "Aldi", "Dewi", "Farhan", "Nisa"];
+const lastNames = ["Pratama", "Saputra", "Ramadhan", "Putri", "Permata", "Hidayat", "Maulana", "Ananda", "Wijaya", "Lestari", "Nugraha", "Safitri"];
+const skinColors = ["#b87955", "#d49a75", "#9b6549", "#e0ad88", "#704832"];
+const shirtColors = ["#263b4a", "#647b69", "#a66c4c", "#ded7c9", "#6b526e", "#303332"];
+const pantsColors = ["#252b35", "#454a4d", "#655b50", "#263b37"];
+
+function makeLabel(name: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "rgba(20,24,22,.78)";
+  ctx.roundRect(8, 12, 496, 104, 28);
+  ctx.fill();
+  ctx.font = "600 48px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#fff";
+  ctx.fillText(name, 256, 65);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
+  sprite.scale.set(1.55, 0.39, 1);
+  sprite.position.y = 2.18;
+  return sprite;
+}
+
+function makeCustomer(name: string, index: number) {
+  const root = new THREE.Group();
+  const skin = new THREE.MeshStandardMaterial({ color: skinColors[index % skinColors.length], roughness: 0.86 });
+  const shirt = new THREE.MeshStandardMaterial({ color: shirtColors[index % shirtColors.length], roughness: 0.9 });
+  const pants = new THREE.MeshStandardMaterial({ color: pantsColors[index % pantsColors.length], roughness: 0.92 });
+  const hair = new THREE.MeshStandardMaterial({ color: index % 3 === 0 ? "#24201d" : "#332820", roughness: 0.95 });
+  const shoe = new THREE.MeshStandardMaterial({ color: "#242523", roughness: 0.85 });
+
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.42, 4, 8), shirt);
+  torso.position.y = 1.15;
+  root.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), skin);
+  head.position.y = 1.65;
+  root.add(head);
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.195, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hair);
+  hairCap.position.y = 1.72;
+  root.add(hairCap);
+
+  const legs: THREE.Group[] = [];
+  for (const x of [-0.105, 0.105]) {
+    const leg = new THREE.Group();
+    leg.position.set(x, 0.82, 0);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.34, 3, 7), pants);
+    thigh.position.y = -0.22;
+    leg.add(thigh);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.09, 0.24), shoe);
+    foot.position.set(0, -0.47, 0.045);
+    leg.add(foot);
+    root.add(leg);
+    legs.push(leg);
+  }
+
+  const arms: THREE.Group[] = [];
+  for (const x of [-0.29, 0.29]) {
+    const arm = new THREE.Group();
+    arm.position.set(x, 1.36, 0);
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.31, 3, 7), shirt);
+    upper.rotation.z = x < 0 ? -0.12 : 0.12;
+    upper.position.y = -0.18;
+    arm.add(upper);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), skin);
+    hand.position.y = -0.39;
+    arm.add(hand);
+    root.add(arm);
+    arms.push(arm);
+  }
+
+  const label = makeLabel(name);
+  root.add(label);
+  root.userData.legs = legs;
+  root.userData.arms = arms;
+  root.userData.label = label;
+  return root;
+}
+
+export function createCustomerSystem(scene: THREE.Scene) {
+  const customers: Customer[] = [];
+  let spawnTimer = 3;
+  let serial = 0;
+  const seats = [new THREE.Vector3(2.35, 0, -1), new THREE.Vector3(4.0, 0, -1), new THREE.Vector3(3.15, 0, -1.85)];
+  const clock = new THREE.Clock();
+
+  function spawn() {
+    if (customers.length >= 5) return;
+    const name = firstNames[Math.floor(Math.random() * firstNames.length)] + " " + lastNames[Math.floor(Math.random() * lastNames.length)];
+    const root = makeCustomer(name, serial++);
+    root.position.set(2.85 + (Math.random() - 0.5) * 0.6, 0, 5.25);
+    scene.add(root);
+    customers.push({
+      root, name, phase: "enter",
+      target: new THREE.Vector3(2.85 + (Math.random() - 0.5) * 0.6, 0, 3.4),
+      speed: 0.75 + Math.random() * 0.25,
+      wait: 5 + Math.random() * 9,
+      bob: Math.random() * Math.PI * 2
+    });
+  }
+
+  spawn();
+
+  function update(delta?: number) {
+    const dt = Math.min(delta ?? clock.getDelta(), 0.05);
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawn();
+      spawnTimer = 9 + Math.random() * 8;
+    }
+    for (let i = customers.length - 1; i >= 0; i--) {
+      const c = customers[i];
+      const legs = c.root.userData.legs as THREE.Group[];
+      const arms = c.root.userData.arms as THREE.Group[];
+      c.bob += dt * 7;
+      const moving = c.phase !== "sit";
+      if (c.phase === "enter" || c.phase === "walk" || c.phase === "leave") {
+        const diff = c.target.clone().sub(c.root.position);
+        diff.y = 0;
+        const distance = diff.length();
+        if (distance < 0.12) {
+          if (c.phase === "enter") {
+            c.phase = "walk";
+            c.target = seats[Math.floor(Math.random() * seats.length)].clone();
+          } else if (c.phase === "walk") {
+            c.phase = "sit";
+            c.wait = 8 + Math.random() * 12;
+            c.root.rotation.y = Math.PI;
+          } else {
+            scene.remove(c.root);
+            c.root.traverse((o) => {
+              if (o instanceof THREE.Mesh || o instanceof THREE.Sprite) {
+                o.geometry?.dispose?.();
+                const m = o.material;
+                if (Array.isArray(m)) m.forEach(v => v.dispose()); else m?.dispose();
+              }
+            });
+            customers.splice(i, 1);
+            continue;
+          }
+        } else {
+          diff.normalize();
+          c.root.position.addScaledVector(diff, c.speed * dt);
+          c.root.rotation.y = Math.atan2(diff.x, diff.z);
+          legs[0].rotation.x = Math.sin(c.bob) * 0.65;
+          legs[1].rotation.x = -Math.sin(c.bob) * 0.65;
+          arms[0].rotation.x = -Math.sin(c.bob) * 0.45;
+          arms[1].rotation.x = Math.sin(c.bob) * 0.45;
+        }
+      } else {
+        c.wait -= dt;
+        legs.forEach(l => { l.rotation.x = 0; });
+        arms.forEach(a => { a.rotation.x = 0; });
+        if (c.wait <= 0) {
+          c.phase = "leave";
+          c.target = new THREE.Vector3(2.85, 0, 5.25);
+        }
+      }
+      const label = c.root.userData.label as THREE.Sprite;
+      label.position.y = 2.18 + (moving ? Math.sin(c.bob * 0.5) * 0.025 : 0);
+    }
+  }
+
+  return {
+    update,
+    dispose() {
+      customers.forEach(c => scene.remove(c.root));
+      customers.length = 0;
+    }
+  };
+}
