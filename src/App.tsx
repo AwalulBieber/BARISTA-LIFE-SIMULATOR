@@ -86,7 +86,7 @@ const targetInfo: Record<string, Target> = {
 };
 
 type Review = { id: number; customer: string; menu: string; rating: number; comment: string; day: number };
-type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number> };
+type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number>; cityEvent?: string; cityEventMultiplier?: number };
 
 function readGameSave(): GameSave | null {
   try {
@@ -129,6 +129,8 @@ export default function App() {
   const [promoName, setPromoName] = useState(loadedSave?.promoName ?? "");
   const [promoSeconds, setPromoSeconds] = useState(loadedSave?.promoSeconds ?? 0);
   const [loyaltyVisits, setLoyaltyVisits] = useState<Record<string, number>>(loadedSave?.loyaltyVisits ?? {});
+  const [cityEvent, setCityEvent] = useState(loadedSave?.cityEvent ?? "Hari Kota Normal");
+  const [cityEventMultiplier, setCityEventMultiplier] = useState(loadedSave?.cityEventMultiplier ?? 1);
   const [scaleReading, setScaleReading] = useState("");
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
@@ -165,6 +167,16 @@ export default function App() {
     window.dispatchEvent(new CustomEvent("barista-shop-status", { detail: withinHours }));
     if (previousMinuteRef.current === 1439 && gameMinute === 0) {
       setDayNumber(value => value + 1);
+      const nextEvent = [
+        { name: "Festival Kuliner", multiplier: 1.45 },
+        { name: "Akhir Pekan Ramai", multiplier: 1.25 },
+        { name: "Hari Gajian", multiplier: 1.2 },
+        { name: "Hujan Deras", multiplier: 0.8 },
+        { name: "Hari Kota Normal", multiplier: 1 }
+      ][Math.floor(Math.random() * 5)];
+      setCityEvent(nextEvent.name);
+      setCityEventMultiplier(nextEvent.multiplier);
+      setHint("Event kota hari ini: " + nextEvent.name + ".");
       setMoney(value => value - utilityAccrued);
       setExpenses(value => value + utilityAccrued);
       setHint("Tagihan utilitas dibayar otomatis. Hari baru dimulai.");
@@ -173,12 +185,12 @@ export default function App() {
   }, [gameMinute, openingTime, closingTime]);
 
   useEffect(() => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits };
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier };
     try {
       localStorage.setItem("barista-life-save-slot-1", JSON.stringify(save));
       setSaveNotice("Autosave aktif");
     } catch { setSaveNotice("Penyimpanan browser tidak tersedia"); }
-  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits]);
+  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier]);
 
   useEffect(() => {
     if (promoSeconds <= 0) {
@@ -212,6 +224,10 @@ export default function App() {
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("barista-reputation-boost", { detail: reputation.boost }));
   }, [reputation.boost]);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("barista-city-event-boost", { detail: cityEventMultiplier }));
+  }, [cityEventMultiplier]);
 
   const saveNow = () => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits };
@@ -527,6 +543,7 @@ export default function App() {
     const handleShopStatus = (e: Event) => customerSystem.setOpen((e as CustomEvent<boolean>).detail);
     const handlePromoBoost = (e: Event) => customerSystem.setSpawnMultiplier((e as CustomEvent<number>).detail);
     const handleReputationBoost = (e: Event) => customerSystem.setReputationMultiplier((e as CustomEvent<number>).detail);
+    const handleCityEventBoost = (e: Event) => customerSystem.setCityEventMultiplier((e as CustomEvent<number>).detail);
     const handleLoyaltyUpdate = (e: Event) => customerSystem.rememberCustomer((e as CustomEvent<string>).detail);
     Object.keys(loadedSave?.loyaltyVisits ?? {}).forEach(name => customerSystem.rememberCustomer(name));
     window.addEventListener("barista-target", handleTarget);
@@ -536,8 +553,10 @@ export default function App() {
     window.addEventListener("barista-shop-status", handleShopStatus);
     window.addEventListener("barista-promo-boost", handlePromoBoost);
     window.addEventListener("barista-reputation-boost", handleReputationBoost);
+    window.addEventListener("barista-city-event-boost", handleCityEventBoost);
     window.addEventListener("barista-loyalty-update", handleLoyaltyUpdate);
     customerSystem.setReputationMultiplier(reputation.boost);
+    customerSystem.setCityEventMultiplier(cityEventMultiplier);
     if (promoSeconds > 0) {
       const initialBoost = promoName === "Banner depan toko" ? 1.8 : promoName === "Promosi sosial" ? 1.5 : 1.35;
       customerSystem.setSpawnMultiplier(initialBoost);
@@ -556,6 +575,7 @@ export default function App() {
       window.removeEventListener("barista-shop-status", handleShopStatus);
       window.removeEventListener("barista-promo-boost", handlePromoBoost);
       window.removeEventListener("barista-reputation-boost", handleReputationBoost);
+      window.removeEventListener("barista-city-event-boost", handleCityEventBoost);
       window.removeEventListener("barista-loyalty-update", handleLoyaltyUpdate);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
       renderer.domElement.removeEventListener("click", onCanvasClick);
@@ -632,6 +652,7 @@ export default function App() {
               <div className="phone-balance"><small>Waktu simulasi</small><strong>{formattedGameTime}</strong></div>
               <div className="phone-stat"><span>Jam buka</span><b>{openingTime}</b></div><div className="phone-stat"><span>Jam tutup</span><b>{closingTime}</b></div>
               <div className="phone-stat"><span>Status</span><b>{shopOpen ? "Buka" : "Tutup"}</b></div>
+              <div className="city-event-card"><span>EVENT KOTA HARI INI</span><strong>{cityEvent}</strong><p>{cityEventMultiplier > 1 ? "Suasana kota lebih ramai, peluang pelanggan meningkat." : cityEventMultiplier < 1 ? "Cuaca kurang mendukung, pelanggan cenderung berkurang." : "Aktivitas kota berjalan seperti biasa."}</p><b>{cityEventMultiplier > 1 ? "+" : ""}{Math.round((cityEventMultiplier - 1) * 100)}% kedatangan pelanggan</b></div>
               <p className="report-note">Pergantian hari dan pembayaran utilitas berjalan otomatis pada pukul 00:00.</p>
             </>}
             {phoneTab === "map" && <>
