@@ -212,3 +212,9 @@ button{font:inherit}
 
 .settings-content .settings-reset{width:100%;margin-top:12px;padding:9px;border:1px solid #ffffff24;border-radius:7px;background:#252a24;color:#e8e9e2;font-size:9px;letter-spacing:.7px;cursor:pointer}
 .settings-content .settings-reset:hover{background:#343b32;border-color:#d8bd91}
+
+.character-editor{display:block;max-width:390px;margin:12px auto 0}
+.character-editor .settings-content{padding:14px}
+.character-editor .settings-content label{display:grid;grid-template-columns:1fr 1.1fr;align-items:center}
+.character-editor .settings-content input,.character-editor .settings-content select{width:100%;min-width:0;max-width:none;padding:8px;border:1px solid #ffffff24;border-radius:6px;background:#333a31;color:#fff;font-size:11px}
+.character-editor .settings-content p{margin-top:14px}
