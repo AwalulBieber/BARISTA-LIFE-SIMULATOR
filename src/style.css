@@ -456,3 +456,13 @@ button{font:inherit}
 .achievement-row.unlocked{border-color:#d8bd9140;background:#d8bd910d;opacity:1}.achievement-icon{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#ffffff0c;color:#92998d;font-size:16px}.achievement-row.unlocked .achievement-icon{background:#d8bd9120;color:#e5cda5}
 .achievement-row>div{min-width:0;display:grid;gap:4px}.achievement-row>div strong{font-size:10px;color:#eee9de}.achievement-row>div small{font-size:8px;color:#aeb5a9}.achievement-row>b{font-size:7px;color:#cbb58e;text-align:right;max-width:68px}.achievement-track{height:4px;margin-top:3px}
 @media(max-width:700px){.progress-level-card{padding:11px}.progress-level-card>strong{font-size:17px}.progress-stats-grid>div{padding:8px}.achievement-row{padding:8px;gap:6px}.achievement-row>b{font-size:6px;max-width:56px}}
+
+
+.sandbox-mode {
+  border: 1px solid rgba(255,255,255,.28) !important;
+  background: linear-gradient(135deg, #d7c5a2, #a88b60) !important;
+  color: #171512 !important;
+  font-weight: 800 !important;
+  letter-spacing: .045em;
+}
+.sandbox-mode:hover { filter: brightness(1.08); transform: translateY(-1px); }
