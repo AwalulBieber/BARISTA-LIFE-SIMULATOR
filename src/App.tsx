@@ -271,10 +271,8 @@ export default function App() {
     rain.visible = false;
     scene.add(rain);
     let rainyWeather = false;
-    let currentWeather: "Cerah" | "Mendung" | "Hujan" = "Cerah";
     const applyWeather = (event: Event | "Cerah" | "Mendung" | "Hujan") => {
       const next = typeof event === "string" ? event : (event as CustomEvent<"Cerah" | "Mendung" | "Hujan">).detail;
-      currentWeather = next;
       rainyWeather = next === "Hujan";
       rain.visible = rainyWeather;
       const sky = next === "Hujan" ? "#78858e" : next === "Mendung" ? "#9ba5a6" : "#b9c0b8";
