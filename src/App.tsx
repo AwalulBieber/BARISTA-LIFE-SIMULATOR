@@ -8,7 +8,7 @@ type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
 type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup" | "potatoes" | "nuggets" | "indomie" | "eggs" | "sausage" | "meatballs" | "cheese" | "bread" | "butter";
 type RecipeStep = { station: "grinder" | "counter" | "espresso" | "steam" | "fryer" | "stove" | "toaster"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
-type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[]; toppings: string[]; qualityScore: number };
+type ActiveOrder = { id: number; ticket: string; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[]; toppings: string[]; qualityScore: number };
 type SupplierItem = { key: IngredientKey; pack: number; price: number };
 const menuPrices: Record<string, number> = {
   "Es Kopi Susu": 18000, "Kopi Susu Gula Aren": 20000, "Vanilla Latte": 22000, "Caramel Latte": 22000,
@@ -1440,12 +1440,12 @@ export default function App() {
         <h2>{activeCustomer.name}</h2>
         <p>Pesanan: <strong>{activeCustomer.order}</strong></p>
         <p>Status: {activeCustomer.status === "queue" ? "Menunggu dilayani" : activeCustomer.status === "preparing" ? "Pesanan sedang dibuat" : activeCustomer.status === "sit" ? "Duduk menikmati pesanan" : activeCustomer.status === "walkToSeat" ? "Menuju meja" : activeCustomer.status === "leave" ? "Sedang meninggalkan kedai" : "Sedang masuk kedai"}</p>
-        {activeCustomer.status === "queue" && <button className="action-button" onClick={() => {
+        {activeCustomer.status === "queue" && (activeOrder ? <div className="order-busy-note"><strong>BARISTA SEDANG MELAYANI</strong><p>Selesaikan tiket {activeOrder.ticket} terlebih dahulu. Pelanggan ini tetap berada di antrean.</p></div> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-accept-order", { detail: activeCustomer.id }));
-          setActiveOrder({ id: activeCustomer.id, name: activeCustomer.name, order: activeCustomer.order, step: 0, steps: buildOrderSteps(activeCustomer.order), weighed: [], toppings: [], qualityScore: 100 });
-          setHint("Pesanan diterima. Selesaikan proses racik sebelum diserahkan.");
+          setActiveOrder({ id: activeCustomer.id, ticket: "BL-" + String(dayNumber).padStart(2,"0") + "-" + String(servedCount + 1).padStart(4,"0"), name: activeCustomer.name, order: activeCustomer.order, step: 0, steps: buildOrderSteps(activeCustomer.order), weighed: [], toppings: [], qualityScore: 100 });
+          setHint("Tiket pesanan dibuat. Selesaikan racikan sesuai resep sebelum diserahkan.");
           setActiveCustomer(null);
-        }}><Hand size={16} /> TERIMA PESANAN</button>}
+        }}><Hand size={16} /> TERIMA PESANAN</button>)}
         {activeCustomer.status === "preparing" && <p>Pesanan ini sedang diproses di area barista.</p>}
       </div>}
 
@@ -1594,7 +1594,8 @@ export default function App() {
           })}
         </div>}
         <div className="order-progress"><span style={{width: ((activeOrder.step + 1) / (activeOrder.steps.length + 1) * 100) + "%"}} /></div>
-        <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>
+        <p className="order-step">PROGRES PRODUKSI · LANGKAH {Math.min(activeOrder.step + 1, activeOrder.steps.length + 1)} / {activeOrder.steps.length + 1}</p>
+         <p className="order-ticket-note">Tiket ini hanya selesai setelah seluruh takaran tervalidasi dan pesanan diserahkan ke pelanggan.</p>
         <div className="order-quality"><span>KUALITAS TAKARAN</span><strong>{activeOrder.qualityScore}%</strong><i><b style={{ width: activeOrder.qualityScore + "%" }} /></i></div>
         {activeOrder.step < activeOrder.steps.length ? <p className="order-instruction">Gunakan: <strong>{activeOrder.steps[activeOrder.step]?.label}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-serve-order", { detail: activeOrder.id }));
