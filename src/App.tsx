@@ -1126,8 +1126,8 @@ export default function App() {
     for(let i=0;i<3;i++) addCylinder("drying-rack-cup", 4.4+i*.14, 1.28, -4.58, .045, .045, .18, mat("#e9e8df"), "counter");
     // Wall-mounted storage for towels, cleaning tools and barista accessories.
     addRounded("barista-storage-cabinet", 3.75, 2.35, -5.52, 2.0, .95, .38, .045, mat("#3a403c"), "shelf");
-    addRounded("storage-cabinet-door-left", 3.25, 2.35, -5.315, .94, .86, .035, mat("#d5d0c5"), "shelf");
-    addRounded("storage-cabinet-door-right", 4.25, 2.35, -5.315, .94, .86, .035, mat("#d5d0c5"), "shelf");
+    addRounded("storage-cabinet-door-left", 3.25, 2.35, -5.315, .94, .86, .035, .025, mat("#d5d0c5"), "shelf");
+    addRounded("storage-cabinet-door-right", 4.25, 2.35, -5.315, .94, .86, .035, .025, mat("#d5d0c5"), "shelf");
     addCylinder("storage-door-knob-left", 3.68, 2.35, -5.285, .025, .025, .035, metalMat, "shelf");
     addCylinder("storage-door-knob-right", 3.82, 2.35, -5.285, .025, .025, .035, metalMat, "shelf");
     // Folded microfiber towels and a small utensil caddy on the prep surface.
@@ -1256,6 +1256,7 @@ export default function App() {
       needle.rotation.x = Math.sin(angle) * .18;
     }
     // Espresso distributor: knurled adjustment ring and flat polished base.
+    const pitcherDark = mat("#252b29", .42, .28);
     addCylinder("coffee-distributor-base", 1.55, 1.39, -1.58, .105, .105, .045, metalMat, "counter");
     addCylinder("coffee-distributor-body", 1.55, 1.49, -1.58, .085, .085, .16, pitcherDark, "counter");
     addCylinder("coffee-distributor-top", 1.55, 1.585, -1.58, .105, .105, .045, mat("#c4cbc6", .55, .38), "counter");
@@ -1277,16 +1278,15 @@ export default function App() {
 
     // Barista hand tools: stainless milk pitcher, calibrated tamper and knock box.
     const pitcherSteel = mat("#b9c1bd", .82, .22);
-    const pitcherDark = mat("#252b29", .42, .28);
     addCylinder("milk-pitcher-body", -1.12, 1.52, -1.62, .19, .145, .42, pitcherSteel, "steam");
     addCylinder("milk-pitcher-rim", -1.12, 1.735, -1.62, .19, .19, .035, metalMat, "steam");
     addCylinder("milk-pitcher-base", -1.12, 1.315, -1.62, .145, .145, .025, metalMat, "steam");
-    const pitcherHandle = new THREE.Mesh(new THREE.TorusGeometry(.145, .027, 8, 24, Math.PI * 1.65), pitcherSteel);
-    pitcherHandle.position.set(-1.32, 1.55, -1.62);
-    pitcherHandle.rotation.z = Math.PI / 2;
-    pitcherHandle.userData.target = "steam";
-    pitcherHandle.name = "milk-pitcher-handle";
-    scene.add(pitcherHandle);
+    const detailedPitcherHandle = new THREE.Mesh(new THREE.TorusGeometry(.145, .027, 8, 24, Math.PI * 1.65), pitcherSteel);
+    detailedPitcherHandle.position.set(-1.32, 1.55, -1.62);
+    detailedPitcherHandle.rotation.z = Math.PI / 2;
+    detailedPitcherHandle.userData.target = "steam";
+    detailedPitcherHandle.name = "milk-pitcher-handle";
+    scene.add(detailedPitcherHandle);
     addRounded("pitcher-spout", -1.12, 1.735, -1.79, .12, .055, .11, .025, pitcherSteel, "steam");
     for (let i = 0; i < 3; i++) {
       addBox("pitcher-volume-mark", -1.12, 1.43 + i * .075, -1.472, .105, .009, .008, mat("#68716d"), "steam");
