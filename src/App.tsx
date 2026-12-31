@@ -8,7 +8,7 @@ type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
 type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup" | "potatoes" | "nuggets" | "indomie" | "eggs" | "sausage" | "meatballs" | "cheese" | "bread" | "butter";
 type RecipeStep = { station: "grinder" | "counter" | "espresso" | "fryer" | "stove" | "toaster"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
-type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[]; toppings: string[] };
+type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[]; toppings: string[]; qualityScore: number };
 type SupplierItem = { key: IngredientKey; pack: number; price: number };
 const menuPrices: Record<string, number> = {
   "Es Kopi Susu": 18000, "Kopi Susu Gula Aren": 20000, "Vanilla Latte": 22000, "Caramel Latte": 22000,
@@ -1406,7 +1406,7 @@ export default function App() {
         <p>Status: {activeCustomer.status === "queue" ? "Menunggu dilayani" : activeCustomer.status === "preparing" ? "Pesanan sedang dibuat" : "Sedang beraktivitas"}</p>
         {activeCustomer.status === "queue" && <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-accept-order", { detail: activeCustomer.id }));
-          setActiveOrder({ id: activeCustomer.id, name: activeCustomer.name, order: activeCustomer.order, step: 0, steps: buildOrderSteps(activeCustomer.order), weighed: [], toppings: [] });
+          setActiveOrder({ id: activeCustomer.id, name: activeCustomer.name, order: activeCustomer.order, step: 0, steps: buildOrderSteps(activeCustomer.order), weighed: [], toppings: [], qualityScore: 100 });
           setHint("Pesanan diterima. Selesaikan proses racik sebelum diserahkan.");
           setActiveCustomer(null);
         }}><Hand size={16} /> TERIMA PESANAN</button>}
@@ -1478,7 +1478,7 @@ export default function App() {
             <p className="scale-feedback">{accurate ? "Berat sudah sesuai resep (toleransi ±0,5). Catat takaran untuk mengunci bahan." : "Tambahkan atau kurangi bahan sampai angka timbangan sama dengan target."}</p>
             {inventory[key] < amount && <p className="scale-feedback scale-error">Stok tidak cukup. Tersedia {inventory[key]} saja, sedangkan resep membutuhkan {amount}.</p>}
             <button className="action-button" disabled={!accurate || inventory[key] < amount} onClick={() => {
-              setActiveOrder({ ...activeOrder, weighed: [...activeOrder.weighed, activeOrder.step + ":" + key] });
+              const deviation = Math.abs(reading - amount);\n              const stepQuality = Math.max(70, Math.round(100 - deviation * 40));\n              setActiveOrder({ ...activeOrder, weighed: [...activeOrder.weighed, activeOrder.step + ":" + key], qualityScore: Math.min(activeOrder.qualityScore, stepQuality) });
               setScaleReading("");
               setHint("Takaran " + ingredientNames[key] + " berhasil ditimbang dan dicatat.");
             }}>KUNCI HASIL TIMBANG</button>
@@ -1544,7 +1544,7 @@ export default function App() {
         {activeOrder.step === 0 && (activeOrder.order.startsWith("Indomie") || activeOrder.order === "Roti Bakar") && <div className="topping-picker"><strong>TOPPING OPSIONAL</strong><div className="topping-options">{(activeOrder.order === "Roti Bakar" ? toastToppingOptions : toppingOptions).map(item => <button key={item.id} className={activeOrder.toppings.includes(item.id) ? "selected" : ""} onClick={() => { const next = activeOrder.toppings.includes(item.id) ? activeOrder.toppings.filter(id => id !== item.id) : [...activeOrder.toppings, item.id]; setActiveOrder({ ...activeOrder, toppings: next, steps: buildOrderSteps(activeOrder.order, next), weighed: [] }); }}>{item.label} · +Rp{item.price.toLocaleString("id-ID")}</button>)}</div><small>Pilih topping sebelum mulai memasak. Semua topping wajib ditimbang.</small></div>}
         <p>{(activeOrder.steps[activeOrder.step]?.instruction ?? "Pesanan siap diserahkan ke pelanggan.")}</p>
         <div className="order-progress"><span style={{width: ((activeOrder.step + 1) / (activeOrder.steps.length + 1) * 100) + "%"}} /></div>
-        <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>
+        <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>\n        <div className="order-quality"><span>KUALITAS TAKARAN</span><strong>{activeOrder.qualityScore}%</strong><i><b style={{ width: activeOrder.qualityScore + "%" }} /></i></div>
         {activeOrder.step < activeOrder.steps.length ? <p className="order-instruction">Gunakan: <strong>{activeOrder.steps[activeOrder.step]?.label}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-serve-order", { detail: activeOrder.id }));
           const toppingTotal = [...toppingOptions, ...toastToppingOptions].filter(item => activeOrder.toppings.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
@@ -1554,7 +1554,7 @@ export default function App() {
           setServedCount((value) => value + 1);
           setEquipmentCondition((value) => Math.max(0, value - 2));
           setMenuSales((value) => ({ ...value, [activeOrder.order]: (value[activeOrder.order] ?? 0) + 1 }));
-          const rating = 3 + Math.floor(Math.random() * 3);
+          const rating = activeOrder.qualityScore >= 98 ? 5 : activeOrder.qualityScore >= 90 ? 4 : 3;
           const comments: Record<number, string[]> = {
             3: ["Rasanya cukup enak, masih bisa ditingkatkan.", "Pelayanan oke, rasa sesuai.", "Minumannya lumayan untuk teman santai."],
             4: ["Rasa enak dan penyajiannya rapi.", "Suka sama minumannya, bakal mampir lagi.", "Menu sesuai ekspektasi."],
