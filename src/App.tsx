@@ -666,6 +666,9 @@ export default function App() {
     addBox("fryer-oil", 2.15, 1.53, -2.0, 0.7, 0.025, 0.54, mat("#8a683b", 0.22), "fryer");
     addRounded("fryer-control", 2.15, 1.15, -1.56, 0.35, 0.2, 0.04, 0.025, mat("#b9c6bc"), "fryer");
     addCylinder("fryer-knob", 2.15, 1.15, -1.52, 0.055, 0.055, 0.05, mat("#343b36", 0.3, 0.4), "fryer");
+    const fryerBasket = addRounded("fryer-basket", 2.15, 1.68, -2.0, 0.62, 0.1, 0.46, 0.025, metalMat, "fryer");
+    addBox("fryer-basket-handle", 2.15, 1.72, -1.66, 0.08, 0.07, 0.48, darkMat, "fryer");
+    fryerBasket.visible = false;
     // Customer table and chairs.
     addRounded("table-top", 3.15, 0.95, -1.0, 1.5, 0.12, 1.2, 0.12, woodMat, "table");
     addCylinder("table-pedestal", 3.15, 0.47, -1.0, 0.22, 0.28, 0.86, darkMat, "table");
@@ -785,6 +788,7 @@ export default function App() {
       stationAnimationLeft = 1.8;
       playerActionPulse = 1;
       grinderRotor.visible = stationAnimation === "grinder";
+      fryerBasket.visible = stationAnimation === "fry";
       machineFlow.visible = stationAnimation === "espresso";
       tamperTool.visible = stationAnimation === "tamping";
       milkPitcher.visible = stationAnimation === "finish" || stationAnimation.startsWith("latte-pour-");
@@ -919,13 +923,18 @@ export default function App() {
           milkPitcher.position.y = 1.2 + lift * Math.sin(actionProgress * Math.PI);
           milkPitcher.rotation.z = pitcherRestRotation - 0.38 * Math.sin(actionProgress * Math.PI);
         }
+        if (stationAnimation === "fry") {
+          fryerBasket.position.y = 1.62 + Math.abs(Math.sin(actionProgress * Math.PI * 3)) * 0.16;
+          fryerBasket.rotation.x = Math.sin(actionProgress * Math.PI * 3) * 0.035;
+        }
         if (stationAnimation === "latte-art") {
           latteArt.scale.setScalar(0.82 + Math.min(1, actionProgress * 2) * 0.18);
           latteArt.rotation.y = Math.sin(actionProgress * Math.PI) * 0.08;
         }
         if (stationAnimationLeft <= 0) {
-          grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false; latteArt.visible = false;
+          grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false; latteArt.visible = false; fryerBasket.visible = false;
           latteArt.scale.setScalar(1); latteArt.rotation.y = 0;
+          fryerBasket.position.y = 1.68; fryerBasket.rotation.x = 0;
           tamperTool.position.y = 1.38; tamperTool.rotation.y = 0;
           milkPitcher.rotation.z = pitcherRestRotation; milkPitcher.position.set(-0.65, 1.2, -1.42);
           brewButtons.forEach((button,index) => button.position.y = buttonRestY[index]);
