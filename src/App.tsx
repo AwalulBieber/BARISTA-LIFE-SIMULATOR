@@ -555,14 +555,14 @@ export default function App() {
         <div className="operations-status"><span>Status toko</span><strong className={shopOpen ? "positive" : "negative"}>{shopOpen ? "BUKA" : "TUTUP"}</strong></div>
         <label className="operation-field">Jam buka<input type="time" value={openingTime} onChange={e => setOpeningTime(e.target.value)} /></label>
         <label className="operation-field">Jam tutup<input type="time" value={closingTime} onChange={e => setClosingTime(e.target.value)} /></label>
-        <button className="action-button" onClick={() => { const next = !shopOpen; setShopOpen(next); window.dispatchEvent(new CustomEvent("barista-shop-status", { detail: next })); }}>{shopOpen ? "TUTUP TOKO SEMENTARA" : "BUKA TOKO"}</button>
+        <p className="report-note">Status toko mengikuti jam simulasi secara otomatis. Ubah jadwal untuk mengatur waktu operasional.</p>
         <div className="operations-status"><span>Kondisi mesin</span><strong>{equipmentCondition}%</strong></div>
         <div className="condition-track"><span style={{ width: equipmentCondition + "%" }} /></div>
         <p>Mesin yang sering digunakan perlu dirawat agar tetap prima.</p>
         <button className="action-button" disabled={equipmentCondition >= 100 || money < 125000} onClick={() => { setMoney(v => v - 125000); setExpenses(v => v + 125000); setEquipmentCondition(v => Math.min(100, v + 35)); }}>{equipmentCondition >= 100 ? "MESIN DALAM KONDISI BAIK" : "RAWAT MESIN · RP 125.000"}</button>
         <div className="operations-status"><span>Tagihan utilitas hari ini</span><strong>Rp {utilityAccrued.toLocaleString("id-ID")}</strong></div>
         <p className="report-note">Tagihan simulasi harian: listrik Rp45.000 + air Rp15.000. Tagihan dibayar saat hari ditutup.</p>
-        <button className="action-button" disabled={shopOpen || money < utilityAccrued} onClick={() => { const bill = utilityAccrued; setMoney(v => v - bill); setExpenses(v => v + bill); setUtilityAccrued(60000); setDayNumber(v => v + 1); setHint("Hari baru dimulai. Buka toko dari panel operasional."); }}>TUTUP HARI & BAYAR TAGIHAN</button>
+        <button className="action-button" disabled={shopOpen} onClick={() => { const bill = utilityAccrued; setMoney(v => v - bill); setExpenses(v => v + bill); setUtilityAccrued(60000); setDayNumber(v => v + 1); setHint("Hari baru dimulai. Buka toko dari panel operasional."); }}>TUTUP HARI & BAYAR TAGIHAN</button>
       </div>}
       {reportOpen && <div className="interaction-card report-card">
         <button className="close-card" onClick={() => setReportOpen(false)}>×</button>
