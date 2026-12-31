@@ -740,7 +740,7 @@ export default function App() {
     addBox("fryer-basket-handle", 2.15, 1.72, -1.66, 0.08, 0.07, 0.48, darkMat, "fryer");
     fryerBasket.visible = false; if (stoveFlameRef) stoveFlameRef.visible = false; if (cookingPotRef) cookingPotRef.visible = false; if (potWaterRef) potWaterRef.visible = false;
     // Electric toaster for bread preparation.
-    const toasterBody = addRounded("toaster-body", 5.65, 1.42, -2.0, 0.88, 0.58, 0.62, 0.12, metalMat, "toaster");
+    addRounded("toaster-body", 5.65, 1.42, -2.0, 0.88, 0.58, 0.62, 0.12, metalMat, "toaster");
     addRounded("toaster-top", 5.65, 1.72, -2.0, 0.72, 0.08, 0.48, 0.035, darkMat, "toaster");
     addRounded("toaster-slot-left", 5.45, 1.78, -2.0, 0.1, 0.025, 0.32, 0.015, mat("#171a18"), "toaster");
     addRounded("toaster-slot-right", 5.82, 1.78, -2.0, 0.1, 0.025, 0.32, 0.015, mat("#171a18"), "toaster");
@@ -1210,9 +1210,9 @@ export default function App() {
             <button className="phone-back" onClick={() => setPhoneTab("home")}>← KEMBALI</button>
             {phoneTab === "inventory" && <>
               <span className="hud-label">PERSEDIAAN TOKO</span><h2>Stok bahan</h2>
-              <div className="phone-balance"><small>Total jenis bahan</small><strong>12 bahan</strong></div>
-              {(["beans","milk","water","ice","sugarSyrup","flavorSyrup","chocolate","matcha","tea","taro","redVelvet","strawberrySyrup","potatoes","nuggets","indomie","eggs","sausage","meatballs","cheese"] as IngredientKey[]).map(key => <div className="phone-stat" key={key}><span>{ingredientNames[key]}</span><b>{inventory[key].toLocaleString("id-ID")}</b></div>)}
-              <p className="report-note">Stok berkurang saat bahan digunakan dalam proses pembuatan minuman.</p>
+              <div className="phone-balance"><small>Total jenis bahan</small><strong>21 bahan</strong></div>
+              {(["beans","milk","water","ice","sugarSyrup","flavorSyrup","chocolate","matcha","tea","taro","redVelvet","strawberrySyrup","potatoes","nuggets","indomie","eggs","sausage","meatballs","cheese","bread","butter"] as IngredientKey[]).map(key => <div className="phone-stat" key={key}><span>{ingredientNames[key]}</span><b>{inventory[key].toLocaleString("id-ID")}</b></div>)}
+              <p className="report-note">Stok berkurang saat bahan digunakan dalam proses pembuatan pesanan.</p>
             </>}
             {phoneTab === "bank" && <>
               <span className="hud-label">BANK DIGITAL</span><h2>Rekening usaha</h2>
@@ -1456,7 +1456,7 @@ export default function App() {
         <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>
         {activeOrder.step < activeOrder.steps.length ? <p className="order-instruction">Gunakan: <strong>{activeOrder.steps[activeOrder.step]?.label}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-serve-order", { detail: activeOrder.id }));
-          const toppingTotal = toppingOptions.filter(item => activeOrder.toppings.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
+          const toppingTotal = [...toppingOptions, ...toastToppingOptions].filter(item => activeOrder.toppings.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
            const sale = (menuPrices[activeOrder.order] ?? 15000) + toppingTotal;
           setRevenue((value) => value + sale);
           setMoney((value) => value + sale);
