@@ -1200,6 +1200,56 @@ export default function App() {
     for (const x of [.25, .59]) addCylinder("knock-box-rubber-foot", x, 1.275, -1.62, .035, .035, .055, pitcherDark, "counter");
     addRounded("knock-box-front-badge", .42, 1.46, -1.412, .16, .055, .012, .012, mat("#aeb8b2"), "counter");
 
+
+    // Pour-over kettle with a gooseneck spout, lid and heat-safe handle.
+    const kettleSteel = mat("#aeb8b5", .78, .2);
+    addCylinder("gooseneck-kettle-body", -2.05, 1.49, -1.92, .205, .18, .34, kettleSteel, "counter");
+    addCylinder("gooseneck-kettle-base", -2.05, 1.315, -1.92, .19, .19, .035, darkMat, "counter");
+    addCylinder("gooseneck-kettle-lid", -2.05, 1.675, -1.92, .18, .18, .035, metalMat, "counter");
+    addSphere("kettle-lid-knob", -2.05, 1.725, -1.92, .045, pitcherDark, "counter");
+    const kettleHandle = new THREE.Mesh(new THREE.TorusGeometry(.145, .026, 8, 22, Math.PI * 1.55), pitcherDark);
+    kettleHandle.position.set(-1.83, 1.51, -1.92);
+    kettleHandle.rotation.z = Math.PI / 2;
+    kettleHandle.userData.target = "counter"; kettleHandle.name = "kettle-insulated-handle"; scene.add(kettleHandle);
+    addCylinder("kettle-spout-neck", -2.25, 1.57, -1.92, .045, .035, .2, kettleSteel, "counter");
+    addCylinder("kettle-spout-tip", -2.29, 1.68, -1.92, .022, .018, .075, kettleSteel, "counter");
+    addRounded("kettle-temperature-gauge", -2.05, 1.49, -1.735, .105, .075, .018, .018, mat("#27302b"), "counter");
+    addCylinder("kettle-gauge-needle", -2.05, 1.49, -1.718, .008, .008, .045, mat("#d6b779"), "counter");
+
+    // Graduated measuring jug with a visible spout, handle and volume marks.
+    const jugGlass = new THREE.MeshPhysicalMaterial({ color: "#b9d4cf", roughness: .12, transparent: true, opacity: .5, metalness: .05, transmission: .35 });
+    const jug = new THREE.Mesh(new THREE.CylinderGeometry(.12, .095, .27, 20, 1, true), jugGlass);
+    jug.position.set(-1.58, 1.46, -1.9); jug.userData.target = "counter"; jug.name = "measuring-jug-glass"; scene.add(jug);
+    addCylinder("measuring-jug-base", -1.58, 1.325, -1.9, .096, .096, .018, metalMat, "counter");
+    addRounded("measuring-jug-spout", -1.58, 1.605, -2.015, .105, .045, .09, .018, jugGlass, "counter");
+    const jugHandle = new THREE.Mesh(new THREE.TorusGeometry(.095, .018, 7, 18, Math.PI * 1.55), metalMat);
+    jugHandle.position.set(-1.43, 1.47, -1.9); jugHandle.rotation.z = Math.PI / 2;
+    jugHandle.userData.target = "counter"; jugHandle.name = "measuring-jug-handle"; scene.add(jugHandle);
+    for (let i = 0; i < 4; i++) addBox("measuring-jug-graduation", -1.58, 1.38 + i * .055, -1.775, .055 + (i % 2) * .025, .006, .006, mat("#607b76"), "counter");
+
+    // Airtight coffee-bean canister with clamp lid and a small label plate.
+    addCylinder("coffee-bean-canister", .98, 1.49, -1.92, .13, .13, .31, mat("#3b3027", .45, .25), "counter");
+    addCylinder("bean-canister-lid", .98, 1.66, -1.92, .14, .14, .045, metalMat, "counter");
+    addRounded("bean-canister-clamp", .98, 1.62, -1.785, .055, .095, .025, .012, mat("#d4d8d2"), "counter");
+    addRounded("bean-canister-label", .98, 1.49, -1.78, .16, .075, .012, .012, mat("#d9ded8"), "counter");
+    for (let i = 0; i < 9; i++) {
+      const bean = new THREE.Mesh(new THREE.SphereGeometry(.018, 7, 5), mat("#68452d"));
+      bean.position.set(.98 + Math.cos(i * 2.4) * .065, 1.52 + (i % 3) * .035, -1.92 + Math.sin(i * 2.4) * .065);
+      bean.userData.target = "counter"; scene.add(bean);
+    }
+
+    // Wall cup rack on the existing shelf: metal rails and neatly stacked cups.
+    addBox("cup-rack-back-rail", -.5, 3.02, -5.28, 1.55, .045, .055, metalMat);
+    addBox("cup-rack-bottom-rail", -.5, 2.91, -5.28, 1.55, .035, .055, metalMat);
+    for (const x of [-1.22, .22]) addBox("cup-rack-side-support", x, 2.965, -5.28, .045, .16, .055, darkMat);
+    for (let i = 0; i < 4; i++) {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(.085, .065, .16, 16), mat("#ecece5", .55));
+      cup.position.set(-1.02 + i * .34, 3.0, -5.17);
+      cup.rotation.x = Math.PI;
+      cup.castShadow = true; cup.userData.target = "counter"; cup.name = "stacked-cup-" + i; scene.add(cup);
+      addCylinder("cup-rack-hook", -1.02 + i * .34, 2.86, -5.28, .012, .012, .12, metalMat, "counter");
+    }
+
     addBox("shelf", -0.5, 2.85, -5.55, 4.2, 0.12, 0.5, woodMat);
     for (let i = 0; i < 5; i++) {
       const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.42, 16), mat(["#b98b55", "#d6c6a5", "#8b9b85"][i % 3]));
