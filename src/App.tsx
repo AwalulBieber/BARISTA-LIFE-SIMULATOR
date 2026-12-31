@@ -778,8 +778,47 @@ export default function App() {
     addRounded("napkin-holder-arch", 3.58, 1.19, -0.72, 0.25, 0.12, 0.035, 0.015, metalMat);
     addCylinder("sugar-jar", 2.92, 1.14, -0.55, 0.09, 0.09, 0.2, mat("#d7d0bd"));
     addCylinder("sugar-jar-lid", 2.92, 1.25, -0.55, 0.095, 0.095, 0.035, metalMat);
-    addCylinder("syrup-bottle", 3.2, 1.16, -0.55, 0.065, 0.075, 0.23, mat("#81543a"));
-    addCylinder("syrup-bottle-cap", 3.2, 1.29, -0.55, 0.035, 0.035, 0.045, darkMat);
+    // AWALLSYIRUP tabletop bottle stand with three labeled syrup flavors.
+    addRounded("awallsyirup-stand-base", 3.2, 1.055, -0.57, 0.58, 0.07, 0.27, 0.025, darkMat);
+    addRounded("awallsyirup-stand-back-rail", 3.2, 1.2, -0.685, 0.58, 0.29, 0.035, 0.012, darkMat);
+    addRounded("awallsyirup-stand-front-rail", 3.2, 1.12, -0.425, 0.58, 0.13, 0.035, 0.012, metalMat);
+    const syrupFlavors = [
+      { name: "VANILLA", color: "#d6ad62" },
+      { name: "CARAMEL", color: "#98532d" },
+      { name: "HAZELNUT", color: "#70442d" },
+    ];
+    syrupFlavors.forEach((flavor, index) => {
+      const x = 3.02 + index * 0.18;
+      addCylinder("awallsyirup-bottle", x, 1.19, -0.56, 0.065, 0.075, 0.19, mat(flavor.color));
+      addCylinder("awallsyirup-bottle-neck", x, 1.305, -0.56, 0.035, 0.04, 0.045, mat(flavor.color));
+      addCylinder("awallsyirup-cap", x, 1.345, -0.56, 0.039, 0.039, 0.035, darkMat);
+
+      const labelCanvas = document.createElement("canvas");
+      labelCanvas.width = 512;
+      labelCanvas.height = 256;
+      const labelContext = labelCanvas.getContext("2d");
+      if (labelContext) {
+        labelContext.fillStyle = "#f4f0e7";
+        labelContext.fillRect(0, 0, 512, 256);
+        labelContext.fillStyle = "#171717";
+        labelContext.textAlign = "center";
+        labelContext.font = "bold 48px Arial";
+        labelContext.fillText("AWALLSYIRUP", 256, 105);
+        labelContext.font = "bold 34px Arial";
+        labelContext.fillText(flavor.name, 256, 170);
+        labelContext.fillRect(95, 190, 322, 5);
+      }
+      const labelTexture = new THREE.CanvasTexture(labelCanvas);
+      labelTexture.colorSpace = THREE.SRGBColorSpace;
+      const label = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.12, 0.075),
+        new THREE.MeshBasicMaterial({ map: labelTexture })
+      );
+      label.name = "awallsyirup-label";
+      label.position.set(x, 1.19, -0.482);
+      label.castShadow = false;
+      scene.add(label);
+    });
     //
     // Decorative plant.
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.42, 16), mat("#b9a58d"));
