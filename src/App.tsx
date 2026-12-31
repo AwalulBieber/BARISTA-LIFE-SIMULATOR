@@ -6,8 +6,8 @@ import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, V
 
 type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
-type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup";
-type RecipeStep = { station: "grinder" | "counter" | "espresso"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
+type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup" | "potatoes" | "nuggets";
+type RecipeStep = { station: "grinder" | "counter" | "espresso" | "fryer"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
 type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[] };
 type SupplierItem = { key: IngredientKey; pack: number; price: number };
 const menuPrices: Record<string, number> = {
@@ -16,7 +16,7 @@ const menuPrices: Record<string, number> = {
   Cappuccino: 20000, "Cafe Latte": 20000, "Flat White": 20000, "Iced Latte": 19000,
   Americano: 15000, "Iced Americano": 16000, "Long Black": 15000, "Matcha Latte": 22000,
   "Iced Chocolate": 20000, "Hot Chocolate": 19000, "Hazelnut Chocolate": 22000, "Taro Latte": 20000,
-  "Red Velvet": 20000, "Thai Tea": 16000, "Lemon Tea": 14000, "Strawberry Milk": 19000, "Milk Tea": 16000
+  "Red Velvet": 20000, "Thai Tea": 16000, "Lemon Tea": 14000, "Strawberry Milk": 19000, "Milk Tea": 16000, "Kentang Goreng": 15000, "Chicken Nugget": 17000
 };
 const supplierItems: SupplierItem[] = [
   { key: "beans", pack: 1000, price: 145000 }, { key: "milk", pack: 1000, price: 22000 },
@@ -24,18 +24,19 @@ const supplierItems: SupplierItem[] = [
   { key: "sugarSyrup", pack: 500, price: 18000 }, { key: "flavorSyrup", pack: 500, price: 35000 },
   { key: "chocolate", pack: 250, price: 28000 }, { key: "matcha", pack: 100, price: 42000 },
   { key: "tea", pack: 100, price: 16000 }, { key: "taro", pack: 250, price: 25000 },
-  { key: "redVelvet", pack: 250, price: 27000 }, { key: "strawberrySyrup", pack: 500, price: 32000 }
+  { key: "redVelvet", pack: 250, price: 27000 }, { key: "strawberrySyrup", pack: 500, price: 32000 },
+  { key: "potatoes", pack: 1000, price: 28000 }, { key: "nuggets", pack: 500, price: 32000 }
 ];
 const ingredientNames: Record<IngredientKey, string> = {
   beans: "Biji kopi (g)", milk: "Susu (ml)", water: "Air (ml)", ice: "Es batu (g)",
   sugarSyrup: "Gula cair (ml)", flavorSyrup: "Sirup rasa (ml)", chocolate: "Bubuk cokelat (g)",
   matcha: "Bubuk matcha (g)", tea: "Teh (g)", taro: "Bubuk taro (g)",
-  redVelvet: "Bubuk red velvet (g)", strawberrySyrup: "Sirup strawberry (ml)"
+  redVelvet: "Bubuk red velvet (g)", strawberrySyrup: "Sirup strawberry (ml)", potatoes: "Kentang beku (g)", nuggets: "Chicken nugget (g)"
 };
 const initialInventory: Record<IngredientKey, number> = {
   beans: 500, milk: 3000, water: 5000, ice: 2000, sugarSyrup: 500,
   flavorSyrup: 500, chocolate: 300, matcha: 200, tea: 200, taro: 200,
-  redVelvet: 200, strawberrySyrup: 300
+  redVelvet: 200, strawberrySyrup: 300, potatoes: 1000, nuggets: 500
 };
 const espressoRecipe = (finish: string, finishItems: Partial<Record<IngredientKey, number>>): RecipeStep[] => [
   { station: "grinder", label: "GRINDER", instruction: "Giling 18 gram biji kopi sesuai dosis.", ingredients: { beans: 18 } },
@@ -72,7 +73,17 @@ const recipes: Record<string, RecipeStep[]> = {
   "Thai Tea": milkRecipe("Seduh teh thai hingga pekat.", "Tambahkan susu dan es.", { tea: 8, water: 100 }, { milk: 120, ice: 100 }),
   "Lemon Tea": milkRecipe("Seduh teh dan campurkan lemon.", "Tambahkan gula cair dan es.", { tea: 5, water: 120 }, { sugarSyrup: 15, ice: 100 }),
   "Strawberry Milk": milkRecipe("Siapkan sirup strawberry di gelas.", "Tambahkan susu dan es.", { strawberrySyrup: 20 }, { milk: 180, ice: 100 }),
-  "Milk Tea": milkRecipe("Seduh teh hingga pekat.", "Tambahkan susu dan gula cair.", { tea: 5, water: 100 }, { milk: 120, sugarSyrup: 10 })
+  "Milk Tea": milkRecipe("Seduh teh hingga pekat.", "Tambahkan susu dan gula cair.", { tea: 5, water: 100 }, { milk: 120, sugarSyrup: 10 }),
+  "Kentang Goreng": [
+    { station: "counter", label: "PORSI KENTANG", instruction: "Timbang 150 gram kentang beku untuk satu porsi.", ingredients: { potatoes: 150 } },
+    { station: "fryer", label: "DEEP FRYER", instruction: "Masukkan kentang ke keranjang fryer, turunkan ke minyak, lalu goreng hingga keemasan.", ingredients: {} },
+    { station: "counter", label: "PLATING", instruction: "Angkat kentang, tiriskan, lalu sajikan di piring.", ingredients: {} }
+  ],
+  "Chicken Nugget": [
+    { station: "counter", label: "PORSI NUGGET", instruction: "Timbang 120 gram chicken nugget untuk satu porsi.", ingredients: { nuggets: 120 } },
+    { station: "fryer", label: "DEEP FRYER", instruction: "Masukkan nugget ke keranjang fryer dan goreng hingga matang merata.", ingredients: {} },
+    { station: "counter", label: "PLATING", instruction: "Angkat nugget, tiriskan, lalu sajikan dengan saus.", ingredients: {} }
+  ]
 };
 
 const targetInfo: Record<string, Target> = {
@@ -82,7 +93,8 @@ const targetInfo: Record<string, Target> = {
   door: { id: "door", label: "Pintu depan", hint: "Pintu masuk coffee shop." },
   table: { id: "table", label: "Meja pelanggan", hint: "Area duduk pelanggan. Sistem pelanggan akan ditambahkan pada tahap berikutnya." },
   plant: { id: "plant", label: "Tanaman dekorasi", hint: "Dekorasi interior coffee shop." },
-  scale: { id: "scale", label: "Timbangan digital", hint: "Timbang setiap bahan sesuai target resep sebelum digunakan." }
+  scale: { id: "scale", label: "Timbangan digital", hint: "Timbang setiap bahan sesuai target resep sebelum digunakan." },
+  fryer: { id: "fryer", label: "Deep fryer", hint: "Alat penggoreng untuk kentang dan chicken nugget." }
 };
 
 type Review = { id: number; customer: string; menu: string; rating: number; comment: string; day: number };
@@ -648,6 +660,12 @@ export default function App() {
       scene.add(jar);
     }
 
+    // Commercial deep fryer for snack preparation.
+    addRounded("fryer-body", 2.15, 1.0, -2.0, 1.0, 0.9, 0.82, 0.09, darkMat, "fryer");
+    addRounded("fryer-rim", 2.15, 1.48, -2.0, 0.82, 0.08, 0.66, 0.04, metalMat, "fryer");
+    addBox("fryer-oil", 2.15, 1.53, -2.0, 0.7, 0.025, 0.54, mat("#8a683b", 0.22), "fryer");
+    addRounded("fryer-control", 2.15, 1.15, -1.56, 0.35, 0.2, 0.04, 0.025, mat("#b9c6bc"), "fryer");
+    addCylinder("fryer-knob", 2.15, 1.15, -1.52, 0.055, 0.055, 0.05, mat("#343b36", 0.3, 0.4), "fryer");
     // Customer table and chairs.
     addRounded("table-top", 3.15, 0.95, -1.0, 1.5, 0.12, 1.2, 0.12, woodMat, "table");
     addCylinder("table-pedestal", 3.15, 0.47, -1.0, 0.22, 0.28, 0.86, darkMat, "table");
@@ -1270,7 +1288,7 @@ export default function App() {
         <h2>{selected.label}</h2>
         <p>{selected.hint}</p>
         {selected.id === "door" && <button className="action-button" onClick={() => setHint("Pintu siap dikembangkan dengan animasi buka/tutup.")}><DoorOpen size={16} /> INTERAKSI PINTU</button>}
-        {(selected.id === "espresso" || selected.id === "grinder" || selected.id === "counter") && <button className="action-button" onClick={() => {
+        {(selected.id === "espresso" || selected.id === "grinder" || selected.id === "counter" || selected.id === "fryer") && <button className="action-button" onClick={() => {
           if (!activeOrder) { setHint("Terima pesanan pelanggan terlebih dahulu untuk menggunakan peralatan."); return; }
           const currentStep = activeOrder.steps[activeOrder.step];
           if (!currentStep) { setHint("Tahapan selesai. Buka panel pesanan untuk menyerahkan minuman."); return; }
@@ -1299,7 +1317,7 @@ export default function App() {
           setStockNotice("");
           const action = selected.id === "counter"
             ? (currentStep.label.toUpperCase().includes("TAMPING") ? "tamping" : "finish")
-            : selected.id;
+            : selected.id === "fryer" ? "fry" : selected.id;
           window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: action }));
           const latteMenu = /latte|cappuccino|flat white|kopi susu/i.test(activeOrder.order);
           if (selected.id === "counter" && action === "finish" && latteMenu) {
@@ -1312,7 +1330,7 @@ export default function App() {
           setActiveOrder({ ...activeOrder, step: activeOrder.step + 1 });
           setHint("Tahap " + (activeOrder.step + 1) + " selesai. Lanjutkan ke tahap berikutnya.");
           setSelected(null);
-        }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "grinder" ? "GRINDER" : "AREA BARISTA"}</button>}
+        }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "grinder" ? "GRINDER" : selected.id === "fryer" ? "DEEP FRYER" : "AREA BARISTA"}</button>}
       </div>}
       {saveSlotsOpen && <div className="modal-backdrop"><div className="interaction-card save-slots-card"><button className="close-card" onClick={() => setSaveSlotsOpen(false)}>×</button><span className="hud-label">PENYIMPANAN LOKAL</span><h2>Slot permainan</h2><p>Pilih slot untuk menyimpan atau melanjutkan progres.</p>{[1,2,3].map(slot => { const data = readGameSave(slot); return <div className="save-slot-row" key={slot}><div><strong>Slot {slot} {activeSaveSlot === slot ? "· AKTIF" : ""}</strong><small>{data ? "Hari ke-" + data.dayNumber + " · Rp " + data.money.toLocaleString("id-ID") : "Kosong"}</small></div><button onClick={() => { setActiveSaveSlot(slot); saveNow(slot); setSaveSlotsOpen(false); }}>{data ? "TIMPA" : "SIMPAN"}</button><button disabled={!data} onClick={() => loadGameSlot(slot)}>MUAT</button></div>; })}<p className="report-note">Autosave akan mengikuti slot yang terakhir dipilih. Data tersimpan di browser/perangkat ini.</p></div></div>}
       {stockNotice && <div className="stock-warning"><strong>STOK BAHAN KURANG</strong><span>{stockNotice}</span></div>}
