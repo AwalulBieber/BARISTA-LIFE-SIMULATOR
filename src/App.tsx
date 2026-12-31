@@ -446,9 +446,10 @@ export default function App() {
         {(selected.id === "espresso" || selected.id === "grinder" || selected.id === "counter") && <button className="action-button" onClick={() => {
           if (!activeOrder) { setHint("Terima pesanan pelanggan terlebih dahulu untuk menggunakan peralatan."); return; }
           const currentStep = activeOrder.steps[activeOrder.step];
-          const required = currentStep?.station;
+          if (!currentStep) { setHint("Tahapan selesai. Buka panel pesanan untuk menyerahkan minuman."); return; }
+          const required = currentStep.station;
           if (selected.id !== required) {
-            setHint("Tahap ini membutuhkan " + currentStep?.label ?? "AREA BARISTA" + ". Pilih area yang sesuai.");
+            setHint("Tahap ini membutuhkan " + currentStep.label + ". Pilih area yang sesuai.");
             return;
           }
           window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: selected.id }));
