@@ -610,12 +610,14 @@ export default function App() {
     const machine = addRounded("espresso-machine", -1.65, 1.78, -2.0, 1.34, 1.08, 0.78, 0.1, metalMat, "espresso");
     addRounded("machine-front-panel", -1.65, 1.69, -1.59, 1.12, 0.53, 0.045, 0.035, darkMat, "espresso");
     addRounded("machine-display", -1.65, 2.08, -1.56, 0.43, 0.19, 0.04, 0.025, mat("#75b5a4", 0.28), "espresso");
+    const brewButtons: THREE.Mesh[] = [];
     for (const x of [-2.03, -1.65, -1.27]) {
-      addCylinder("brew-button", x, 1.98, -1.555, 0.045, 0.045, 0.035, mat("#d7d9d4", 0.24, 0.5), "espresso");
+      brewButtons.push(addCylinder("brew-button", x, 1.98, -1.555, 0.045, 0.045, 0.035, mat("#d7d9d4", 0.24, 0.5), "espresso"));
     }
+    const portafilterHandles: THREE.Mesh[] = [];
     for (const x of [-2.0, -1.3]) {
       addCylinder("group-head", x, 1.38, -1.58, 0.12, 0.12, 0.2, metalMat, "espresso");
-      addRounded("portafilter-handle", x + 0.18, 1.32, -1.43, 0.32, 0.055, 0.07, 0.025, darkMat, "espresso");
+      portafilterHandles.push(addRounded("portafilter-handle", x + 0.18, 1.32, -1.43, 0.32, 0.055, 0.07, 0.025, darkMat, "espresso"));
     }
     addRounded("drip-tray", -1.65, 1.22, -1.52, 1.05, 0.055, 0.32, 0.025, darkMat, "espresso");
     addRounded("cup-warmer", -1.65, 2.34, -2.0, 1.18, 0.07, 0.65, 0.03, mat("#c3c9c5", 0.3, 0.65), "espresso");
@@ -685,10 +687,24 @@ export default function App() {
     tamperTool.position.set(-0.72, 1.38, -1.7);
     tamperTool.visible = false;
     scene.add(tamperTool);
+    const milkPitcher = new THREE.Group();
+    const pitcherBody = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.14, 0.25, 20, 1, true), metalMat);
+    pitcherBody.position.y = 0.13; milkPitcher.add(pitcherBody);
+    const pitcherBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.025, 20), metalMat);
+    pitcherBase.position.y = 0.015; milkPitcher.add(pitcherBase);
+    const pitcherHandle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 8, 16, Math.PI * 1.65), metalMat);
+    pitcherHandle.position.set(0.13, 0.14, 0); pitcherHandle.rotation.z = -Math.PI / 2; milkPitcher.add(pitcherHandle);
+    milkPitcher.position.set(-0.65, 1.2, -1.42);
+    milkPitcher.visible = false;
+    scene.add(milkPitcher);
     let stationAnimation = "";
     let stationAnimationLeft = 0;
     let playerWalkPhase = 0;
     let playerActionPulse = 0;
+    const buttonRestY = brewButtons.map(button => button.position.y);
+    const handleRestX = portafilterHandles.map(handle => handle.rotation.x);
+    const handleRestY = portafilterHandles.map(handle => handle.position.y);
+    const pitcherRestRotation = milkPitcher.rotation.z;
     const handleStationAnimation = (event: Event) => {
       stationAnimation = (event as CustomEvent<string>).detail;
       window.dispatchEvent(new CustomEvent("barista-sound", { detail: stationAnimation === "grinder" ? "grinder" : stationAnimation === "espresso" ? "espresso" : "tap" }));
@@ -697,6 +713,9 @@ export default function App() {
       grinderRotor.visible = stationAnimation === "grinder";
       machineFlow.visible = stationAnimation === "espresso";
       tamperTool.visible = stationAnimation === "counter";
+      milkPitcher.visible = stationAnimation === "counter";
+      brewButtons.forEach((button,index) => button.position.y = buttonRestY[index]);
+      portafilterHandles.forEach((handle,index) => { handle.rotation.x = handleRestX[index]; handle.position.y = handleRestY[index]; });
     };
     window.addEventListener("barista-station-animation", handleStationAnimation);
 
@@ -803,10 +822,22 @@ export default function App() {
         stationAnimationLeft -= delta;
         playerActionPulse = Math.max(0, stationAnimationLeft / 1.8);
         if (stationAnimation === "grinder") grinderRotor.rotation.y += delta * 32;
-        if (stationAnimation === "counter") tamperTool.position.y = 1.38 + Math.abs(Math.sin((1.8 - stationAnimationLeft) * 13)) * 0.12;
+        const actionProgress = 1 - stationAnimationLeft / 1.8;
+        const actionTap = Math.sin(Math.min(1, actionProgress * 2) * Math.PI);
+        if (stationAnimation === "espresso") {
+          brewButtons.forEach((button,index) => { button.position.y = buttonRestY[index] - actionTap * 0.025; });
+          portafilterHandles.forEach((handle,index) => { handle.rotation.x = actionTap * 0.12; handle.position.y = handleRestY[index] + actionTap * 0.025; });
+        }
+        if (stationAnimation === "counter") {
+          tamperTool.position.y = 1.38 + Math.abs(Math.sin(actionProgress * Math.PI * 4)) * 0.12;
+          milkPitcher.rotation.z = pitcherRestRotation + Math.sin(actionProgress * Math.PI) * 0.28;
+        }
         if (stationAnimationLeft <= 0) {
-          grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false;
-          tamperTool.position.y = 1.38; stationAnimation = "";
+          grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false;
+          tamperTool.position.y = 1.38; milkPitcher.rotation.z = pitcherRestRotation;
+          brewButtons.forEach((button,index) => button.position.y = buttonRestY[index]);
+          portafilterHandles.forEach((handle,index) => { handle.rotation.x = handleRestX[index]; handle.position.y = handleRestY[index]; });
+          stationAnimation = "";
         }
       }
       const j = joystickRef.current;
