@@ -62,8 +62,10 @@ button{font:inherit}
   font-size: 12px;
 }
 .stock-warning strong { font-size: 10px; letter-spacing: .08em; }
+.inventory-panel { pointer-events: none; }
 @media (max-width: 700px) {
-  .inventory-panel { top: auto; bottom: 92px; left: 10px; width: 158px; max-height: 24vh; padding: 8px; }
+  /* Keep the stock readout away from the movement joystick and make it non-blocking. */
+  .inventory-panel { top: 132px; bottom: auto; left: auto; right: 10px; width: min(145px, 39vw); max-height: 23vh; padding: 8px; opacity: .82; }
   .inventory-grid { grid-template-columns: 1fr 1fr; gap: 4px; }
   .inventory-item { padding: 5px; }
   .inventory-item span { font-size: 9px; }
