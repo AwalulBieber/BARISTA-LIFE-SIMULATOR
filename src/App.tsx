@@ -1168,6 +1168,7 @@ export default function App() {
     let stationAnimationDuration = 1.8;
     let playerWalkPhase = 0;
     let footstepSoundCooldown = 0;
+    let ambienceSoundCooldown = 0;
     let playerActionPulse = 0;
     const buttonRestY = brewButtons.map(button => button.position.y);
     const handleRestX = portafilterHandles.map(handle => handle.rotation.x);
@@ -1338,10 +1339,23 @@ export default function App() {
         (interactionMarker.material as THREE.MeshBasicMaterial).opacity = 0.58 + (Math.sin(time * 0.004) + 1) * 0.1;
       }
       if (frame % 12 === 0) window.dispatchEvent(new CustomEvent("barista-player-position", { detail: { x: camera.position.x, z: camera.position.z } }));
+      ambienceSoundCooldown = Math.max(0, ambienceSoundCooldown - delta);
+      if (rainyWeather && ambienceSoundCooldown <= 0) {
+        window.dispatchEvent(new CustomEvent("barista-sound", { detail: "rain" }));
+        ambienceSoundCooldown = 1.35;
+      }
       trafficVehicles.forEach(vehicle => {
+        const previousX = vehicle.group.position.x;
         vehicle.group.position.x += vehicle.speed * delta;
-        if (vehicle.group.position.x > vehicle.origin + vehicle.range) vehicle.group.position.x = vehicle.origin - vehicle.range;
-        if (vehicle.group.position.x < vehicle.origin - vehicle.range) vehicle.group.position.x = vehicle.origin + vehicle.range;
+        const crossedEdge = vehicle.speed > 0
+          ? vehicle.group.position.x > vehicle.origin + vehicle.range
+          : vehicle.group.position.x < vehicle.origin - vehicle.range;
+        if (crossedEdge) {
+          vehicle.group.position.x = vehicle.speed > 0 ? vehicle.origin - vehicle.range : vehicle.origin + vehicle.range;
+          if (Math.abs(camera.position.z - vehicle.group.position.z) < 15 && Math.abs(camera.position.x - previousX) < 28) {
+            window.dispatchEvent(new CustomEvent("barista-sound", { detail: "traffic" }));
+          }
+        }
         vehicle.wheels.forEach(wheel => { wheel.rotation.x += vehicle.speed * delta / 0.27; });
         const hour = currentGameMinute / 60;
         const nightDriving = hour < 6 || hour >= 18;
