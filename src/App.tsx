@@ -464,7 +464,7 @@ export default function App() {
         <p>{(activeOrder.steps[activeOrder.step]?.instruction ?? "Minuman siap diserahkan ke pelanggan.")}</p>
         <div className="order-progress"><span style={{width: ((activeOrder.step + 1) / (activeOrder.steps.length + 1) * 100) + "%"}} /></div>
         <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>
-        {activeOrder.step < 4 ? <p className="order-instruction">Gunakan: <strong>{stationLabel[activeOrder.step]}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
+        {activeOrder.step < activeOrder.steps.length ? <p className="order-instruction">Gunakan: <strong>{activeOrder.steps[activeOrder.step]?.label}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-serve-order", { detail: activeOrder.id }));
           setHint("Pesanan diserahkan. Pelanggan menuju meja.");
           setActiveOrder(null);
