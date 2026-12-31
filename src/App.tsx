@@ -635,6 +635,7 @@ export default function App() {
           setRevenue((value) => value + sale);
           setMoney((value) => value + sale);
           setServedCount((value) => value + 1);
+          setEquipmentCondition((value) => Math.max(0, value - 2));
           setMenuSales((value) => ({ ...value, [activeOrder.order]: (value[activeOrder.order] ?? 0) + 1 }));
           setHint("Pesanan diserahkan. Pelanggan menuju meja.");
           setActiveOrder(null);
