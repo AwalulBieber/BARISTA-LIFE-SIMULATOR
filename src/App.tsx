@@ -561,8 +561,8 @@ export default function App() {
         <p>Mesin yang sering digunakan perlu dirawat agar tetap prima.</p>
         <button className="action-button" disabled={equipmentCondition >= 100 || money < 125000} onClick={() => { setMoney(v => v - 125000); setExpenses(v => v + 125000); setEquipmentCondition(v => Math.min(100, v + 35)); }}>{equipmentCondition >= 100 ? "MESIN DALAM KONDISI BAIK" : "RAWAT MESIN · RP 125.000"}</button>
         <div className="operations-status"><span>Tagihan utilitas hari ini</span><strong>Rp {utilityAccrued.toLocaleString("id-ID")}</strong></div>
-        <p className="report-note">Tagihan simulasi harian: listrik Rp45.000 + air Rp15.000. Tagihan dibayar saat hari ditutup.</p>
-        <button className="action-button" disabled={shopOpen} onClick={() => { const bill = utilityAccrued; setMoney(v => v - bill); setExpenses(v => v + bill); setUtilityAccrued(60000); setDayNumber(v => v + 1); setHint("Hari baru dimulai. Buka toko dari panel operasional."); }}>TUTUP HARI & BAYAR TAGIHAN</button>
+        <p className="report-note">Tagihan simulasi harian: listrik Rp45.000 + air Rp15.000. Tagihan otomatis dibayar saat pergantian hari.</p>
+        <p className="report-note">Hari berganti otomatis pada pukul 00:00. Tagihan listrik dan air langsung dibayar dan dicatat ke laporan.</p>
       </div>}
       {reportOpen && <div className="interaction-card report-card">
         <button className="close-card" onClick={() => setReportOpen(false)}>×</button>
