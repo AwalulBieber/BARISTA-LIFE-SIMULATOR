@@ -85,28 +85,43 @@ const targetInfo: Record<string, Target> = {
   scale: { id: "scale", label: "Timbangan digital", hint: "Timbang setiap bahan sesuai target resep sebelum digunakan." }
 };
 
+type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number> };
+
+function readGameSave(): GameSave | null {
+  try {
+    const raw = localStorage.getItem("barista-life-save-slot-1");
+    if (!raw) return null;
+    const data = JSON.parse(raw) as GameSave;
+    if (data.version !== 1 || typeof data.money !== "number" || !data.inventory) return null;
+    return data;
+  } catch { return null; }
+}
+
 export default function App() {
+  const [loadedSave] = useState<GameSave | null>(readGameSave);
   const mountRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<Target | null>(null);
   const [activeCustomer, setActiveCustomer] = useState<CustomerInfo | null>(null);
   const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
-  const [inventory, setInventory] = useState<Record<IngredientKey, number>>(initialInventory);
+  const [inventory, setInventory] = useState<Record<IngredientKey, number>>(loadedSave?.inventory ?? initialInventory);
   const [stockNotice, setStockNotice] = useState("");
-  const [money, setMoney] = useState(50000000);
+  const [money, setMoney] = useState(loadedSave?.money ?? 50000000);
   const [supplierOpen, setSupplierOpen] = useState(false);
   const [supplierMessage, setSupplierMessage] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [operationsOpen, setOperationsOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(true);
-  const [openingTime, setOpeningTime] = useState("08:00");
-  const [closingTime, setClosingTime] = useState("22:00");
-  const [equipmentCondition, setEquipmentCondition] = useState(100);
-  const [dayNumber, setDayNumber] = useState(1);
+  const [openingTime, setOpeningTime] = useState(loadedSave?.openingTime ?? "08:00");
+  const [closingTime, setClosingTime] = useState(loadedSave?.closingTime ?? "22:00");
+  const [equipmentCondition, setEquipmentCondition] = useState(loadedSave?.equipmentCondition ?? 100);
+  const [dayNumber, setDayNumber] = useState(loadedSave?.dayNumber ?? 1);
+  const [gameMinute, setGameMinute] = useState(loadedSave?.gameMinute ?? 480);
+  const [saveNotice, setSaveNotice] = useState(loadedSave ? "Save ditemukan" : "Belum ada save");
   const [utilityAccrued, setUtilityAccrued] = useState(60000);
-  const [revenue, setRevenue] = useState(0);
-  const [expenses, setExpenses] = useState(0);
-  const [servedCount, setServedCount] = useState(0);
-  const [menuSales, setMenuSales] = useState<Record<string, number>>({});
+  const [revenue, setRevenue] = useState(loadedSave?.revenue ?? 0);
+  const [expenses, setExpenses] = useState(loadedSave?.expenses ?? 0);
+  const [servedCount, setServedCount] = useState(loadedSave?.servedCount ?? 0);
+  const [menuSales, setMenuSales] = useState<Record<string, number>>(loadedSave?.menuSales ?? {});
   const [scaleReading, setScaleReading] = useState("");
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
@@ -114,6 +129,7 @@ export default function App() {
   const [freeLook, setFreeLook] = useState(false);
   const joystickRef = useRef({ x: 0, y: 0 });
   const freeLookRef = useRef(false);
+  const previousMinuteRef = useRef(loadedSave?.gameMinute ?? 480);
 
   useEffect(() => {
     joystickRef.current = joystick;
@@ -122,6 +138,50 @@ export default function App() {
   useEffect(() => {
     freeLookRef.current = freeLook;
   }, [freeLook]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setGameMinute(value => (value + 1) % 1440), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const toMinutes = (value: string) => {
+      const [hours, minutes] = value.split(":").map(Number);
+      return (hours || 0) * 60 + (minutes || 0);
+    };
+    const openAt = toMinutes(openingTime);
+    const closeAt = toMinutes(closingTime);
+    const withinHours = openAt <= closeAt
+      ? gameMinute >= openAt && gameMinute < closeAt
+      : gameMinute >= openAt || gameMinute < closeAt;
+    setShopOpen(withinHours);
+    window.dispatchEvent(new CustomEvent("barista-shop-status", { detail: withinHours }));
+    if (previousMinuteRef.current === 1439 && gameMinute === 0) {
+      setDayNumber(value => value + 1);
+      setMoney(value => value - utilityAccrued);
+      setExpenses(value => value + utilityAccrued);
+      setHint("Tagihan utilitas dibayar otomatis. Hari baru dimulai.");
+    }
+    previousMinuteRef.current = gameMinute;
+  }, [gameMinute, openingTime, closingTime]);
+
+  useEffect(() => {
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales };
+    try {
+      localStorage.setItem("barista-life-save-slot-1", JSON.stringify(save));
+      setSaveNotice("Autosave aktif");
+    } catch { setSaveNotice("Penyimpanan browser tidak tersedia"); }
+  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales]);
+
+  const saveNow = () => {
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales };
+    try {
+      localStorage.setItem("barista-life-save-slot-1", JSON.stringify(save));
+      setSaveNotice("Progress tersimpan");
+    } catch { setSaveNotice("Gagal menyimpan di browser"); }
+  };
+
+  const formattedGameTime = `${String(Math.floor(gameMinute / 60)).padStart(2, "0")}:${String(gameMinute % 60).padStart(2, "0")}`;
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -472,12 +532,12 @@ export default function App() {
       <div className="scene" ref={mountRef} />
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span></div></div>
-        <div className="top-status"><span className="live-dot" /> {shopOpen ? "TOKO BUKA" : "TOKO TUTUP"} <i /> DAY {String(dayNumber).padStart(2,"0")}</div>
-        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="supplier-button" onClick={() => setOperationsOpen(true)}>OPERASIONAL</button><button className="supplier-button" onClick={() => setReportOpen(true)}>LAPORAN</button><button className="supplier-button" onClick={() => setSupplierOpen(true)}>SUPPLIER</button><button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div>
+        <div className="top-status"><span className="live-dot" /> {shopOpen ? "TOKO BUKA" : "TOKO TUTUP"} <i /> DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</div>
+        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="supplier-button" onClick={saveNow}>SIMPAN</button><button className="supplier-button" onClick={() => setOperationsOpen(true)}>OPERASIONAL</button><button className="supplier-button" onClick={() => setReportOpen(true)}>LAPORAN</button><button className="supplier-button" onClick={() => setSupplierOpen(true)}>SUPPLIER</button><button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div>
       </header>
       <div className="crosshair" />
       <div className="left-hud"><span className="hud-label">LOKASI</span><strong>RUKO KOSONG</strong><span className="hud-sub">Persiapan coffee shop</span></div>
-      <div className="right-hud"><span className="hud-label">WAKTU</span><strong>{openingTime} — {closingTime}</strong><span className="hud-sub">{shopOpen ? "Operasional aktif" : "Di luar jam operasional"}</span></div>
+      <div className="right-hud"><span className="hud-label">WAKTU</span><strong>{formattedGameTime}</strong><span className="hud-sub">Buka {openingTime} · Tutup {closingTime}</span></div>
       <div className="bottom-hint"><MousePointer2 size={15} /><span>{selected ? selected.label : hint}</span><kbd>CLICK / TAP</kbd></div>
       <div className="controls-note"><span>W A S D</span> Bergerak <b>·</b> Geser layar untuk melihat</div>
 
