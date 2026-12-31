@@ -7,7 +7,7 @@ import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, V
 type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
 type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup" | "potatoes" | "nuggets" | "indomie" | "eggs" | "sausage" | "meatballs" | "cheese" | "bread" | "butter";
-type RecipeStep = { station: "grinder" | "counter" | "espresso" | "fryer" | "stove" | "toaster"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
+type RecipeStep = { station: "grinder" | "counter" | "espresso" | "steam" | "fryer" | "stove" | "toaster"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
 type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[]; toppings: string[]; qualityScore: number };
 type SupplierItem = { key: IngredientKey; pack: number; price: number };
 const menuPrices: Record<string, number> = {
@@ -41,12 +41,19 @@ const initialInventory: Record<IngredientKey, number> = {
   flavorSyrup: 500, chocolate: 300, matcha: 200, tea: 200, taro: 200,
   redVelvet: 200, strawberrySyrup: 300, potatoes: 1000, nuggets: 500, indomie: 850, eggs: 550, sausage: 500, meatballs: 500, cheese: 250, bread: 1000, butter: 250
 };
-const espressoRecipe = (finish: string, finishItems: Partial<Record<IngredientKey, number>>): RecipeStep[] => [
-  { station: "grinder", label: "GRINDER", instruction: "Giling 18 gram biji kopi sesuai dosis.", ingredients: { beans: 18 } },
-  { station: "counter", label: "AREA TAMPING", instruction: "Ratakan bubuk kopi lalu lakukan tamping.", ingredients: {} },
-  { station: "espresso", label: "MESIN ESPRESSO", instruction: "Ekstrak espresso menggunakan 36 ml air.", ingredients: { water: 36 } },
-  { station: "counter", label: "AREA FINISHING", instruction: finish, ingredients: finishItems }
-];
+const espressoRecipe = (finish: string, finishItems: Partial<Record<IngredientKey, number>>, steamMilk = false): RecipeStep[] => {
+  const finalItems = { ...finishItems };
+  const milkAmount = steamMilk ? (finalItems.milk ?? 0) : 0;
+  if (steamMilk) delete finalItems.milk;
+  const steps: RecipeStep[] = [
+    { station: "grinder", label: "GRINDER", instruction: "Timbang 18 gram biji kopi, masukkan ke grinder, lalu giling sampai halus merata.", ingredients: { beans: 18 } },
+    { station: "counter", label: "AREA TAMPING", instruction: "Masukkan bubuk kopi ke portafilter, ratakan permukaannya, lalu tekan tamper sampai padat dan rata.", ingredients: {} },
+    { station: "espresso", label: "MESIN ESPRESSO", instruction: "Pasang portafilter ke group head, letakkan cangkir, lalu ekstrak espresso dengan 36 ml air.", ingredients: { water: 36 } }
+  ];
+  if (milkAmount > 0) steps.push({ station: "steam", label: "STEAM MILK", instruction: "Tuang susu yang sudah ditimbang ke milk pitcher. Purge steam wand, posisikan ujung wand dekat permukaan susu, lalu steam sampai tekstur sesuai menu.", ingredients: { milk: milkAmount } });
+  steps.push({ station: "counter", label: "AREA FINISHING", instruction: finish, ingredients: finalItems });
+  return steps;
+};
 const milkRecipe = (base: string, finish: string, baseItems: Partial<Record<IngredientKey, number>>, finishItems: Partial<Record<IngredientKey, number>>): RecipeStep[] => [
   { station: "counter", label: "AREA BARISTA", instruction: base, ingredients: baseItems },
   { station: "counter", label: "AREA FINISHING", instruction: finish, ingredients: finishItems }
@@ -54,15 +61,15 @@ const milkRecipe = (base: string, finish: string, baseItems: Partial<Record<Ingr
 const recipes: Record<string, RecipeStep[]> = {
   "Es Kopi Susu": espressoRecipe("Tambahkan 150 ml susu, 15 ml gula cair, dan 100 gram es batu.", { milk: 150, sugarSyrup: 15, ice: 100 }),
   "Kopi Susu Gula Aren": espressoRecipe("Tambahkan susu, sirup rasa gula aren, dan es.", { milk: 150, flavorSyrup: 20, ice: 100 }),
-  "Vanilla Latte": espressoRecipe("Tambahkan susu dan sirup vanilla.", { milk: 180, flavorSyrup: 15 }),
-  "Caramel Latte": espressoRecipe("Tambahkan susu dan sirup caramel.", { milk: 180, flavorSyrup: 15 }),
-  "Hazelnut Latte": espressoRecipe("Tambahkan susu dan sirup hazelnut.", { milk: 180, flavorSyrup: 15 }),
-  "Butterscotch Latte": espressoRecipe("Tambahkan susu dan sirup butterscotch.", { milk: 180, flavorSyrup: 15 }),
-  "Tiramisu Latte": espressoRecipe("Tambahkan susu dan sirup tiramisu.", { milk: 180, flavorSyrup: 15 }),
-  "Mocha": espressoRecipe("Tambahkan susu dan bubuk cokelat.", { milk: 150, chocolate: 20 }),
-  "Cappuccino": espressoRecipe("Steam susu hingga berbusa lalu tuangkan.", { milk: 120 }),
-  "Cafe Latte": espressoRecipe("Tambahkan susu steamed ke espresso.", { milk: 180 }),
-  "Flat White": espressoRecipe("Tuangkan microfoam susu ke espresso.", { milk: 150 }),
+  "Vanilla Latte": espressoRecipe("Tuangkan susu steamed dan sirup vanilla ke espresso.", { milk: 180, flavorSyrup: 15 }, true),
+  "Caramel Latte": espressoRecipe("Tuangkan susu steamed dan sirup caramel ke espresso.", { milk: 180, flavorSyrup: 15 }, true),
+  "Hazelnut Latte": espressoRecipe("Tuangkan susu steamed dan sirup hazelnut ke espresso.", { milk: 180, flavorSyrup: 15 }, true),
+  "Butterscotch Latte": espressoRecipe("Tuangkan susu steamed dan sirup butterscotch ke espresso.", { milk: 180, flavorSyrup: 15 }, true),
+  "Tiramisu Latte": espressoRecipe("Tuangkan susu steamed dan sirup tiramisu ke espresso.", { milk: 180, flavorSyrup: 15 }, true),
+  "Mocha": espressoRecipe("Tuangkan susu steamed dan campuran cokelat ke espresso.", { milk: 150, chocolate: 20 }, true),
+  "Cappuccino": espressoRecipe("Tuangkan microfoam ke espresso dan rapikan permukaannya.", { milk: 120 }, true),
+  "Cafe Latte": espressoRecipe("Tuangkan susu steamed ke espresso.", { milk: 180 }, true),
+  "Flat White": espressoRecipe("Tuangkan microfoam halus ke espresso.", { milk: 150 }, true),
   "Iced Latte": espressoRecipe("Tambahkan susu dingin dan es batu.", { milk: 180, ice: 100 }),
   "Americano": espressoRecipe("Tambahkan air ke espresso.", { water: 120 }),
   "Iced Americano": espressoRecipe("Tambahkan air dingin dan es batu.", { water: 120, ice: 120 }),
@@ -143,6 +150,7 @@ const buildOrderSteps = (order: string, toppings: string[] = []): RecipeStep[] =
 const targetInfo: Record<string, Target> = {
   counter: { id: "counter", label: "Meja barista", hint: "Area kerja barista. Peralatan kopi akan ditempatkan di sini." },
   espresso: { id: "espresso", label: "Mesin espresso", hint: "Pastikan dosis kopi sudah digiling dan ditimbang, lalu ekstrak espresso sesuai resep." },
+  steam: { id: "steam", label: "Steam wand", hint: "Gunakan steam wand untuk memanaskan dan membentuk tekstur susu setelah susu ditimbang." },
   grinder: { id: "grinder", label: "Coffee grinder", hint: "Giling biji kopi sesuai dosis resep setelah menimbangnya di timbangan digital." },
   door: { id: "door", label: "Pintu depan", hint: "Pintu masuk coffee shop." },
   table: { id: "table", label: "Meja pelanggan", hint: "Area duduk pelanggan. Sistem pelanggan akan ditambahkan pada tahap berikutnya." },
@@ -696,6 +704,8 @@ export default function App() {
       portafilterHandles.push(addRounded("portafilter-handle", x + 0.18, 1.32, -1.43, 0.32, 0.055, 0.07, 0.025, darkMat, "espresso"));
     }
     addRounded("drip-tray", -1.65, 1.22, -1.52, 1.05, 0.055, 0.32, 0.025, darkMat, "espresso");
+    addCylinder("steam-wand", -0.98, 1.38, -1.52, 0.018, 0.025, 0.42, metalMat, "steam");
+    addCylinder("steam-wand-tip", -0.98, 1.17, -1.52, 0.025, 0.025, 0.06, darkMat, "steam");
     addRounded("cup-warmer", -1.65, 2.34, -2.0, 1.18, 0.07, 0.65, 0.03, mat("#c3c9c5", 0.3, 0.65), "espresso");
     // Digital coffee scale with platform and readable display.
     addRounded("digital-scale-base", 1.05, 1.25, -2.0, 0.72, 0.12, 0.58, 0.055, darkMat, "scale");
@@ -865,6 +875,18 @@ export default function App() {
     milkPitcher.position.set(-0.65, 1.2, -1.42);
     milkPitcher.visible = false;
     scene.add(milkPitcher);
+    const steamVapor = new THREE.Group();
+    for (let puff = 0; puff < 4; puff++) {
+      const vapor = new THREE.Mesh(
+        new THREE.SphereGeometry(0.035 + puff * 0.004, 10, 8),
+        new THREE.MeshBasicMaterial({ color: "#e7eee8", transparent: true, opacity: 0.28 })
+      );
+      vapor.position.set((puff - 1.5) * 0.045, 0.24 + (puff % 2) * 0.035, 0);
+      steamVapor.add(vapor);
+    }
+    steamVapor.position.set(-0.65, 1.39, -1.42);
+    steamVapor.visible = false;
+    scene.add(steamVapor);
     // Small serving cup and foam artwork used for the latte-art finishing beat.
     const latteArt = new THREE.Group();
     const artCup = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.2, 28, 1, true), new THREE.MeshStandardMaterial({ color: "#f1eee7", roughness: 0.32 }));
@@ -933,7 +955,7 @@ export default function App() {
     const handleStationAnimation = (event: Event) => {
       stationAnimation = (event as CustomEvent<string>).detail;
       window.dispatchEvent(new CustomEvent("barista-sound", { detail: stationAnimation === "grinder" ? "grinder" : stationAnimation === "espresso" ? "espresso" : stationAnimation === "fry" ? "fry" : stationAnimation === "boil" ? "boil" : stationAnimation === "toast" ? "tap" : "tap" }));
-      stationAnimationDuration = stationAnimation === "fry" || stationAnimation === "boil" || stationAnimation === "toast" ? 4.2 : 1.8;
+      stationAnimationDuration = stationAnimation === "fry" || stationAnimation === "boil" || stationAnimation === "toast" ? 4.2 : stationAnimation === "steam" ? 3.2 : 1.8;
       stationAnimationLeft = stationAnimationDuration;
       playerActionPulse = 1;
       grinderRotor.visible = stationAnimation === "grinder";
@@ -945,7 +967,8 @@ export default function App() {
       if (toastRightRef) toastRightRef.visible = stationAnimation === "toast";
       machineFlow.visible = stationAnimation === "espresso";
       tamperTool.visible = stationAnimation === "tamping";
-      milkPitcher.visible = stationAnimation === "finish" || stationAnimation.startsWith("latte-pour-");
+      milkPitcher.visible = stationAnimation === "finish" || stationAnimation === "steam" || stationAnimation.startsWith("latte-pour-");
+      steamVapor.visible = stationAnimation === "steam";
       latteArt.visible = stationAnimation === "latte-art";
       brewButtons.forEach((button,index) => button.position.y = buttonRestY[index]);
       portafilterHandles.forEach((handle,index) => { handle.rotation.x = handleRestX[index]; handle.position.y = handleRestY[index]; });
@@ -1084,6 +1107,11 @@ export default function App() {
           milkPitcher.rotation.z = pitcherRestRotation + Math.sin(actionProgress * Math.PI * 2) * 0.32;
           milkPitcher.position.y = 1.2 + Math.sin(actionProgress * Math.PI) * 0.035;
         }
+        if (stationAnimation === "steam") {
+          milkPitcher.rotation.z = pitcherRestRotation + Math.sin(actionProgress * Math.PI * 4) * 0.055;
+          milkPitcher.position.y = 1.2 + Math.sin(actionProgress * Math.PI * 6) * 0.012;
+          steamVapor.scale.setScalar(0.75 + Math.abs(Math.sin(actionProgress * Math.PI * 5)) * 0.45);
+        }
         if (stationAnimation.startsWith("latte-pour-")) {
           const direction = stationAnimation.replace("latte-pour-", "");
           const shift = direction === "KIRI" ? -0.13 : direction === "KANAN" ? 0.13 : 0;
@@ -1111,7 +1139,7 @@ export default function App() {
           latteArt.rotation.y = Math.sin(actionProgress * Math.PI) * 0.08;
         }
         if (stationAnimationLeft <= 0) {
-          grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false; latteArt.visible = false; fryerBasket.visible = false;
+          grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false; steamVapor.visible = false; latteArt.visible = false; fryerBasket.visible = false;
           if (toastLeftRef) toastLeftRef.visible = false; if (toastRightRef) toastRightRef.visible = false; if (toasterLeverRef) toasterLeverRef.position.y = 1.48;
           if (stoveFlameRef) stoveFlameRef.visible = false; if (cookingPotRef) cookingPotRef.visible = false; if (potWaterRef) potWaterRef.visible = false;
           latteArt.scale.setScalar(1); latteArt.rotation.y = 0;
@@ -1493,7 +1521,7 @@ export default function App() {
         <h2>{selected.label}</h2>
         <p>{selected.hint}</p>
         {selected.id === "door" && <button className="action-button" onClick={() => setHint("Pintu siap dikembangkan dengan animasi buka/tutup.")}><DoorOpen size={16} /> INTERAKSI PINTU</button>}
-        {(selected.id === "espresso" || selected.id === "grinder" || selected.id === "counter" || selected.id === "fryer" || selected.id === "stove" || selected.id === "toaster") && <button className="action-button" onClick={() => {
+        {(selected.id === "espresso" || selected.id === "steam" || selected.id === "grinder" || selected.id === "counter" || selected.id === "fryer" || selected.id === "stove" || selected.id === "toaster") && <button className="action-button" onClick={() => {
           if (!activeOrder) { setHint("Terima pesanan pelanggan terlebih dahulu untuk menggunakan peralatan."); return; }
           const currentStep = activeOrder.steps[activeOrder.step];
           if (!currentStep) { setHint("Tahapan selesai. Buka panel pesanan untuk menyerahkan minuman."); return; }
@@ -1522,7 +1550,7 @@ export default function App() {
           setStockNotice("");
           const action = selected.id === "counter"
             ? (currentStep.label.toUpperCase().includes("TAMPING") ? "tamping" : "finish")
-            : selected.id === "fryer" ? "fry" : selected.id === "stove" ? "boil" : selected.id === "toaster" ? "toast" : selected.id;
+            : selected.id === "steam" ? "steam" : selected.id === "fryer" ? "fry" : selected.id === "stove" ? "boil" : selected.id === "toaster" ? "toast" : selected.id;
           window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: action }));
           const latteMenu = /latte|cappuccino|flat white|kopi susu/i.test(activeOrder.order);
           if (selected.id === "counter" && action === "finish" && latteMenu) {
@@ -1535,7 +1563,7 @@ export default function App() {
           setActiveOrder({ ...activeOrder, step: activeOrder.step + 1 });
           setHint("Tahap " + (activeOrder.step + 1) + " selesai. Lanjutkan ke tahap berikutnya.");
           setSelected(null);
-        }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "grinder" ? "GRINDER" : selected.id === "fryer" ? "DEEP FRYER" : selected.id === "stove" ? "KOMPOR" : selected.id === "toaster" ? "PEMANGGANG" : "AREA BARISTA"}</button>}
+        }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "steam" ? "STEAM WAND" : selected.id === "grinder" ? "GRINDER" : selected.id === "fryer" ? "DEEP FRYER" : selected.id === "stove" ? "KOMPOR" : selected.id === "toaster" ? "PEMANGGANG" : "AREA BARISTA"}</button>}
       </div>}
       {saveSlotsOpen && <div className="modal-backdrop"><div className="interaction-card save-slots-card"><button className="close-card" onClick={() => setSaveSlotsOpen(false)}>×</button><span className="hud-label">PENYIMPANAN LOKAL</span><h2>Slot permainan</h2><p>Pilih slot untuk menyimpan atau melanjutkan progres.</p>{[1,2,3].map(slot => { const data = readGameSave(slot); return <div className="save-slot-row" key={slot}><div><strong>Slot {slot} {activeSaveSlot === slot ? "· AKTIF" : ""}</strong><small>{data ? "Hari ke-" + data.dayNumber + " · Rp " + data.money.toLocaleString("id-ID") : "Kosong"}</small></div><button onClick={() => { setActiveSaveSlot(slot); saveNow(slot); setSaveSlotsOpen(false); }}>{data ? "TIMPA" : "SIMPAN"}</button><button disabled={!data} onClick={() => loadGameSlot(slot)}>MUAT</button></div>; })}<p className="report-note">Autosave akan mengikuti slot yang terakhir dipilih. Data tersimpan di browser/perangkat ini.</p></div></div>}
       {stockNotice && <div className="stock-warning"><strong>STOK BAHAN KURANG</strong><span>{stockNotice}</span></div>}
