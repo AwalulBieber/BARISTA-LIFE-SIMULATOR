@@ -86,7 +86,7 @@ const targetInfo: Record<string, Target> = {
 };
 
 type Review = { id: number; customer: string; menu: string; rating: number; comment: string; day: number };
-type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number>; cityEvent?: string; cityEventMultiplier?: number };
+type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number>; cityEvent?: string; cityEventMultiplier?: number; weather?: "Cerah" | "Mendung" | "Hujan" };
 
 function readGameSave(): GameSave | null {
   try {
@@ -131,6 +131,7 @@ export default function App() {
   const [loyaltyVisits, setLoyaltyVisits] = useState<Record<string, number>>(loadedSave?.loyaltyVisits ?? {});
   const [cityEvent, setCityEvent] = useState(loadedSave?.cityEvent ?? "Hari Kota Normal");
   const [cityEventMultiplier, setCityEventMultiplier] = useState(loadedSave?.cityEventMultiplier ?? 1);
+  const [weather, setWeather] = useState<"Cerah" | "Mendung" | "Hujan">(loadedSave?.weather ?? "Cerah");
   const [scaleReading, setScaleReading] = useState("");
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
@@ -176,6 +177,8 @@ export default function App() {
       ][Math.floor(Math.random() * 5)];
       setCityEvent(nextEvent.name);
       setCityEventMultiplier(nextEvent.multiplier);
+      const nextWeather = nextEvent.name === "Hujan Deras" ? "Hujan" : (["Cerah", "Mendung", "Hujan"] as const)[Math.floor(Math.random() * 3)];
+      setWeather(nextWeather);
       setHint("Event kota hari ini: " + nextEvent.name + ".");
       setMoney(value => value - utilityAccrued);
       setExpenses(value => value + utilityAccrued);
@@ -185,12 +188,12 @@ export default function App() {
   }, [gameMinute, openingTime, closingTime]);
 
   useEffect(() => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier };
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
     try {
       localStorage.setItem("barista-life-save-slot-1", JSON.stringify(save));
       setSaveNotice("Autosave aktif");
     } catch { setSaveNotice("Penyimpanan browser tidak tersedia"); }
-  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier]);
+  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather]);
 
   useEffect(() => {
     if (promoSeconds <= 0) {
@@ -230,8 +233,8 @@ export default function App() {
   }, [cityEventMultiplier]);
 
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("barista-city-weather", { detail: cityEvent === "Hujan Deras" }));
-  }, [cityEvent]);
+    window.dispatchEvent(new CustomEvent("barista-city-weather", { detail: weather }));
+  }, [weather]);
 
   const saveNow = () => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier };
@@ -268,13 +271,17 @@ export default function App() {
     rain.visible = false;
     scene.add(rain);
     let rainyWeather = false;
-    const applyWeather = (event: Event) => {
-      rainyWeather = (event as CustomEvent<boolean>).detail;
+    let currentWeather: "Cerah" | "Mendung" | "Hujan" = "Cerah";
+    const applyWeather = (event: Event | "Cerah" | "Mendung" | "Hujan") => {
+      const next = typeof event === "string" ? event : (event as CustomEvent<"Cerah" | "Mendung" | "Hujan">).detail;
+      currentWeather = next;
+      rainyWeather = next === "Hujan";
       rain.visible = rainyWeather;
-      scene.background = new THREE.Color(rainyWeather ? "#78858e" : "#b9c0b8");
-      scene.fog = new THREE.Fog(rainyWeather ? "#78858e" : "#b9c0b8", 13, rainyWeather ? 25 : 34);
-      hemi.intensity = rainyWeather ? 1.35 : 2.1;
-      sun.intensity = rainyWeather ? 1.45 : 3.2;
+      const sky = next === "Hujan" ? "#78858e" : next === "Mendung" ? "#9ba5a6" : "#b9c0b8";
+      scene.background = new THREE.Color(sky);
+      scene.fog = new THREE.Fog(sky, 13, next === "Hujan" ? 25 : next === "Mendung" ? 29 : 34);
+      hemi.intensity = next === "Hujan" ? 1.35 : next === "Mendung" ? 1.7 : 2.1;
+      sun.intensity = next === "Hujan" ? 1.45 : next === "Mendung" ? 2.2 : 3.2;
     };
     window.addEventListener("barista-city-weather", applyWeather);
 
@@ -299,6 +306,7 @@ export default function App() {
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     scene.add(sun);
+    applyWeather(weather);
 
     const mat = (color: string, roughness = 0.78, metalness = 0) =>
       new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -624,6 +632,7 @@ export default function App() {
       window.removeEventListener("barista-promo-boost", handlePromoBoost);
       window.removeEventListener("barista-reputation-boost", handleReputationBoost);
       window.removeEventListener("barista-city-event-boost", handleCityEventBoost);
+      window.removeEventListener("barista-city-weather", applyWeather);
       window.removeEventListener("barista-loyalty-update", handleLoyaltyUpdate);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
       renderer.domElement.removeEventListener("click", onCanvasClick);
@@ -702,6 +711,7 @@ export default function App() {
               <div className="phone-balance"><small>Waktu simulasi</small><strong>{formattedGameTime}</strong></div>
               <div className="phone-stat"><span>Jam buka</span><b>{openingTime}</b></div><div className="phone-stat"><span>Jam tutup</span><b>{closingTime}</b></div>
               <div className="phone-stat"><span>Status</span><b>{shopOpen ? "Buka" : "Tutup"}</b></div>
+              <div className="phone-stat"><span>Cuaca kota</span><b>{weather === "Cerah" ? "☀ Cerah" : weather === "Mendung" ? "☁ Mendung" : "🌧 Hujan"}</b></div>
               <div className="city-event-card"><span>EVENT KOTA HARI INI</span><strong>{cityEvent}</strong><p>{cityEventMultiplier > 1 ? "Suasana kota lebih ramai, peluang pelanggan meningkat." : cityEventMultiplier < 1 ? "Cuaca kurang mendukung, pelanggan cenderung berkurang." : "Aktivitas kota berjalan seperti biasa."}</p><b>{cityEventMultiplier > 1 ? "+" : ""}{Math.round((cityEventMultiplier - 1) * 100)}% kedatangan pelanggan</b></div>
               <p className="report-note">Pergantian hari dan pembayaran utilitas berjalan otomatis pada pukul 00:00.</p>
             </>}
