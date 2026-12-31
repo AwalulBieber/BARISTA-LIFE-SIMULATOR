@@ -8,7 +8,7 @@ type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
 type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup";
 type RecipeStep = { station: "grinder" | "counter" | "espresso"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
-type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[] };
+type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[] };
 const ingredientNames: Record<IngredientKey, string> = {
   beans: "Biji kopi (g)", milk: "Susu (ml)", water: "Air (ml)", ice: "Es batu (g)",
   sugarSyrup: "Gula cair (ml)", flavorSyrup: "Sirup rasa (ml)", chocolate: "Bubuk cokelat (g)",
@@ -64,7 +64,8 @@ const targetInfo: Record<string, Target> = {
   grinder: { id: "grinder", label: "Coffee grinder", hint: "Penggiling biji kopi. Tahap berikutnya akan menambahkan hopper, dosis, dan proses grinding." },
   door: { id: "door", label: "Pintu depan", hint: "Pintu masuk coffee shop." },
   table: { id: "table", label: "Meja pelanggan", hint: "Area duduk pelanggan. Sistem pelanggan akan ditambahkan pada tahap berikutnya." },
-  plant: { id: "plant", label: "Tanaman dekorasi", hint: "Dekorasi interior coffee shop." }
+  plant: { id: "plant", label: "Tanaman dekorasi", hint: "Dekorasi interior coffee shop." },
+  scale: { id: "scale", label: "Timbangan digital", hint: "Timbang setiap bahan sesuai target resep sebelum digunakan." }
 };
 
 export default function App() {
@@ -74,6 +75,7 @@ export default function App() {
   const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
   const [inventory, setInventory] = useState<Record<IngredientKey, number>>(initialInventory);
   const [stockNotice, setStockNotice] = useState("");
+  const [scaleReading, setScaleReading] = useState("");
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
   const [isMuted, setIsMuted] = useState(false);
@@ -188,6 +190,11 @@ export default function App() {
     }
     addRounded("drip-tray", -1.65, 1.22, -1.52, 1.05, 0.055, 0.32, 0.025, darkMat, "espresso");
     addRounded("cup-warmer", -1.65, 2.34, -2.0, 1.18, 0.07, 0.65, 0.03, mat("#c3c9c5", 0.3, 0.65), "espresso");
+    // Digital coffee scale with platform and readable display.
+    addRounded("digital-scale-base", 1.05, 1.25, -2.0, 0.72, 0.12, 0.58, 0.055, darkMat, "scale");
+    addRounded("digital-scale-platform", 1.05, 1.34, -2.0, 0.62, 0.045, 0.48, 0.025, metalMat, "scale");
+    addRounded("digital-scale-display", 1.05, 1.32, -1.68, 0.3, 0.045, 0.1, 0.012, mat("#263b36"), "scale");
+    addBox("digital-scale-readout", 1.05, 1.35, -1.67, 0.2, 0.012, 0.045, mat("#8ed6ae"), "scale");
     // Grinder with a transparent bean hopper and adjustment collar.
     addRounded("grinder-base", 0.0, 1.46, -2.0, 0.5, 0.52, 0.5, 0.09, darkMat, "grinder");
     addCylinder("grinder-collar", 0, 1.76, -2.0, 0.22, 0.22, 0.1, metalMat, "grinder");
@@ -454,11 +461,36 @@ export default function App() {
         <p>Status: {activeCustomer.status === "queue" ? "Menunggu dilayani" : activeCustomer.status === "preparing" ? "Pesanan sedang dibuat" : "Sedang beraktivitas"}</p>
         {activeCustomer.status === "queue" && <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-accept-order", { detail: activeCustomer.id }));
-          setActiveOrder({ id: activeCustomer.id, name: activeCustomer.name, order: activeCustomer.order, step: 0, steps: recipes[activeCustomer.order] ?? recipes["Americano"] });
+          setActiveOrder({ id: activeCustomer.id, name: activeCustomer.name, order: activeCustomer.order, step: 0, steps: recipes[activeCustomer.order] ?? recipes["Americano"], weighed: [] });
           setHint("Pesanan diterima. Selesaikan proses racik sebelum diserahkan.");
           setActiveCustomer(null);
         }}><Hand size={16} /> TERIMA PESANAN</button>}
         {activeCustomer.status === "preparing" && <p>Pesanan ini sedang diproses di area barista.</p>}
+      </div>}
+      {selected?.id === "scale" && <div className="interaction-card scale-card">
+        <button className="close-card" onClick={() => setSelected(null)}>×</button>
+        <span className="hud-label">TIMBANGAN DIGITAL</span>
+        <h2>Takaran bahan</h2>
+        {!activeOrder ? <p>Terima pesanan pelanggan terlebih dahulu.</p> : (() => {
+          const step = activeOrder.steps[activeOrder.step];
+          const next = step ? Object.entries(step.ingredients).find(([key]) => !activeOrder.weighed.includes(activeOrder.step + ":" + key)) : undefined;
+          if (!next) return <p>Semua bahan pada tahap ini sudah ditimbang. Kembali ke peralatan untuk melanjutkan.</p>;
+          const [key, amount] = next as [IngredientKey, number];
+          const reading = Number(scaleReading);
+          const accurate = scaleReading.trim() !== "" && Number.isFinite(reading) && Math.abs(reading - amount) <= 0.5;
+          return <>
+            <p>Bahan: <strong>{ingredientNames[key]}</strong></p>
+            <div className="scale-target"><span>TARGET</span><strong>{amount} <small>{key === "milk" || key.toLowerCase().includes("syrup") || key === "water" ? "ml" : "g"}</small></strong></div>
+            <label className="scale-input-label">Angka pada timbangan</label>
+            <input className="scale-input" type="number" min="0" step="0.1" value={scaleReading} onChange={(e) => setScaleReading(e.target.value)} placeholder="Masukkan hasil timbang" />
+            <p className="scale-feedback">{accurate ? "Takaran sesuai resep." : "Sesuaikan hasil timbang dengan target resep (toleransi ±0,5)."}</p>
+            <button className="action-button" disabled={!accurate} onClick={() => {
+              setActiveOrder({ ...activeOrder, weighed: [...activeOrder.weighed, activeOrder.step + ":" + key] });
+              setScaleReading("");
+              setHint("Takaran " + ingredientNames[key] + " berhasil dicatat.");
+            }}>CATAT HASIL TIMBANG</button>
+          </>;
+        })()}
       </div>}
       {selected && <div className="interaction-card">
         <button className="close-card" onClick={() => setSelected(null)}>×</button>
@@ -473,6 +505,12 @@ export default function App() {
           const required = currentStep.station;
           if (selected.id !== required) {
             setHint("Tahap ini membutuhkan " + currentStep.label + ". Pilih area yang sesuai.");
+            return;
+          }
+          const missingWeighing = Object.keys(currentStep.ingredients).filter((key) => !activeOrder.weighed.includes(activeOrder.step + ":" + key));
+          if (missingWeighing.length) {
+            setHint("Timbang bahan terlebih dahulu di timbangan digital.");
+            setSelected({ id: "scale", label: "Timbangan digital", hint: "Semua bahan pada tahap ini wajib ditimbang sesuai takaran resep." });
             return;
           }
           const shortages = Object.entries(currentStep.ingredients).filter(([key, amount]) => inventory[key as IngredientKey] < (amount ?? 0));
