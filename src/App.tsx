@@ -1001,11 +1001,11 @@ export default function App() {
     const toastSliceRight = addRounded("toaster-bread-right", 5.82, 1.98, -2.0, 0.15, 0.34, 0.29, 0.035, mat("#d7a45d"), "toaster");
     toastSliceLeft.visible = false; toastSliceRight.visible = false;
     const toasterLever = addRounded("toaster-lever", 6.1, 1.48, -1.82, 0.07, 0.24, 0.07, 0.02, mat("#b7c1ba"), "toaster");
-    // Customer table and chairs.
-    addRounded("table-top", 3.15, 0.95, -1.0, 1.5, 0.12, 1.2, 0.12, woodMat, "table");
-    addCylinder("table-pedestal", 3.15, 0.47, -1.0, 0.22, 0.28, 0.86, darkMat, "table");
-    addCylinder("table-foot", 3.15, 0.08, -1.0, 0.38, 0.38, 0.08, darkMat, "table");
-    for (const [x, z] of [[2.25, -1.0], [4.05, -1.0], [3.15, -1.85], [3.15, -0.15]]) {
+    // Customer seating zone: separated from the preparation line and circulation path.
+    addRounded("table-top", 3.05, 0.95, 2.45, 1.5, 0.12, 1.2, 0.12, woodMat, "table");
+    addCylinder("table-pedestal", 3.05, 0.47, 2.45, 0.22, 0.28, 0.86, darkMat, "table");
+    addCylinder("table-foot", 3.05, 0.08, 2.45, 0.38, 0.38, 0.08, darkMat, "table");
+    for (const [x, z] of [[2.15, 2.45], [3.95, 2.45], [3.05, 1.55], [3.05, 3.35]]) {
       addRounded("chair-seat", x, 0.5, z, 0.65, 0.12, 0.65, 0.09, woodMat, "table");
       addRounded("chair-back", x, 0.92, z - 0.27, 0.65, 0.72, 0.12, 0.07, darkMat, "table");
       for (const dx of [-0.23, 0.23]) for (const dz of [-0.23, 0.23]) {
