@@ -638,17 +638,18 @@ export default function App() {
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     const applyGraphics = (preset: "Low" | "Medium" | "High" | "Ultra") => {
-      const pixelRatio = preset === "Low" ? 0.75 : preset === "Medium" ? 1 : preset === "High" ? 1.35 : 1.7;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, pixelRatio));
+      const mobile = window.matchMedia("(max-width: 700px)").matches;
+      const pixelRatio = preset === "Low" ? 0.65 : preset === "Medium" ? 0.9 : preset === "High" ? 1.15 : 1.4;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatio));
       renderer.shadowMap.enabled = preset !== "Low";
       renderer.shadowMap.type = preset === "Ultra" ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+      const shadowSize = preset === "Low" ? 0 : preset === "Medium" ? (mobile ? 512 : 768) : preset === "High" ? 1024 : 1536;
+      if (shadowSize > 0) sun.shadow.mapSize.set(shadowSize, shadowSize);
+      sun.shadow.needsUpdate = true;
+      renderer.setSize(mount.clientWidth, mount.clientHeight);
     };
     const handleGraphics = (event: Event) => applyGraphics((event as CustomEvent<"Low" | "Medium" | "High" | "Ultra">).detail);
     window.addEventListener("barista-graphics", handleGraphics);
-    applyGraphics(graphicsPreset);
-    renderer.setSize(mount.clientWidth, mount.clientHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -659,8 +660,9 @@ export default function App() {
     const sun = new THREE.DirectionalLight("#fff0d7", 3.2);
     sun.position.set(-4, 8, 5);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(768, 768);
     scene.add(sun);
+    applyGraphics(graphicsPreset);
     applyWeather(weather);
     currentGameMinute = gameMinute;
     applyEnvironment();
