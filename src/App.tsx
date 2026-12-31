@@ -1503,8 +1503,10 @@ export default function App() {
               <small className="scale-remaining">{accurate ? "Target tercapai" : "Sisa " + Math.max(0, amount - Number(scaleReading || 0)).toFixed(1) + " untuk mencapai target"}</small>
             </div>
             <div className="scale-controls">
-              <button type="button" onClick={() => setScaleReading(String(Math.max(0, Number(scaleReading || 0) - 1)))}>−1</button>
               <button type="button" onClick={() => setScaleReading(String(Math.max(0, Number(scaleReading || 0) - 5)))}>−5</button>
+              <button type="button" onClick={() => setScaleReading(String(Math.max(0, Number(scaleReading || 0) - 1)))}>−1</button>
+              <button type="button" onClick={() => setScaleReading(String(Math.max(0, Number(scaleReading || 0) - 0.1)))}>−0.1</button>
+              <button type="button" onClick={() => setScaleReading(String(Number(scaleReading || 0) + 0.1))}>+0.1</button>
               <button type="button" onClick={() => setScaleReading(String(Number(scaleReading || 0) + 1))}>+1</button>
               <button type="button" onClick={() => setScaleReading(String(Number(scaleReading || 0) + 5))}>+5</button>
               <button type="button" onClick={() => setScaleReading(String(Number(scaleReading || 0) + 10))}>+10</button>
