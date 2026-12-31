@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, VolumeX } from "lucide-react";
 
 type Target = { id: string; label: string; hint: string };
@@ -80,6 +81,26 @@ export default function App() {
       scene.add(mesh);
       return mesh;
     };
+    const addRounded = (name: string, x: number, y: number, z: number, w: number, h: number, d: number, radius: number, material: THREE.Material, target?: string) => {
+      const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 4, radius), material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.target = target;
+      mesh.name = name;
+      scene.add(mesh);
+      return mesh;
+    };
+    const addCylinder = (name: string, x: number, y: number, z: number, top: number, bottom: number, height: number, material: THREE.Material, target?: string) => {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, 24), material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.target = target;
+      mesh.name = name;
+      scene.add(mesh);
+      return mesh;
+    };
 
     // Empty Indonesian shophouse shell.
     addBox("floor", 0, -0.12, 0, 12, 0.24, 12, floorMat);
@@ -97,15 +118,29 @@ export default function App() {
     // Counter and coffee equipment.
     addBox("counter-body", -0.5, 0.55, -2.0, 4.7, 1.1, 1.05, darkMat, "counter");
     addBox("counter-top", -0.5, 1.14, -2.0, 4.9, 0.12, 1.18, mat("#d7c5aa"), "counter");
-    const machine = addBox("espresso-machine", -1.65, 1.78, -2.0, 1.25, 1.12, 0.72, metalMat, "espresso");
-    addBox("machine-front", -1.65, 1.72, -1.62, 0.95, 0.55, 0.035, darkMat, "espresso");
-    addBox("machine-display", -1.65, 2.12, -1.61, 0.42, 0.18, 0.04, mat("#6b9d91"), "espresso");
-    addBox("grinder-base", 0.0, 1.48, -2.0, 0.48, 0.55, 0.48, darkMat, "grinder");
-    const hopper = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.45, 16), glassMat);
-    hopper.position.set(0, 1.98, -2.0);
+    // Rounded commercial espresso machine with group-heads, cup warmer and controls.
+    const machine = addRounded("espresso-machine", -1.65, 1.78, -2.0, 1.34, 1.08, 0.78, 0.1, metalMat, "espresso");
+    addRounded("machine-front-panel", -1.65, 1.69, -1.59, 1.12, 0.53, 0.045, 0.035, darkMat, "espresso");
+    addRounded("machine-display", -1.65, 2.08, -1.56, 0.43, 0.19, 0.04, 0.025, mat("#75b5a4", 0.28), "espresso");
+    for (const x of [-2.03, -1.65, -1.27]) {
+      addCylinder("brew-button", x, 1.98, -1.555, 0.045, 0.045, 0.035, mat("#d7d9d4", 0.24, 0.5), "espresso");
+    }
+    for (const x of [-2.0, -1.3]) {
+      addCylinder("group-head", x, 1.38, -1.58, 0.12, 0.12, 0.2, metalMat, "espresso");
+      addRounded("portafilter-handle", x + 0.18, 1.32, -1.43, 0.32, 0.055, 0.07, 0.025, darkMat, "espresso");
+    }
+    addRounded("drip-tray", -1.65, 1.22, -1.52, 1.05, 0.055, 0.32, 0.025, darkMat, "espresso");
+    addRounded("cup-warmer", -1.65, 2.34, -2.0, 1.18, 0.07, 0.65, 0.03, mat("#c3c9c5", 0.3, 0.65), "espresso");
+    // Grinder with a transparent bean hopper and adjustment collar.
+    addRounded("grinder-base", 0.0, 1.46, -2.0, 0.5, 0.52, 0.5, 0.09, darkMat, "grinder");
+    addCylinder("grinder-collar", 0, 1.76, -2.0, 0.22, 0.22, 0.1, metalMat, "grinder");
+    const hopper = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.23, 0.43, 24), glassMat);
+    hopper.position.set(0, 2.02, -2.0);
     hopper.castShadow = true;
     hopper.userData.target = "grinder";
     scene.add(hopper);
+    addRounded("grinder-lid", 0, 2.25, -2.0, 0.39, 0.08, 0.39, 0.035, darkMat, "grinder");
+    addRounded("grinder-button", 0, 1.52, -1.73, 0.13, 0.09, 0.035, 0.02, mat("#d9b77e"), "grinder");
     addBox("shelf", -0.5, 2.85, -5.55, 4.2, 0.12, 0.5, woodMat);
     for (let i = 0; i < 5; i++) {
       const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.42, 16), mat(["#b98b55", "#d6c6a5", "#8b9b85"][i % 3]));
@@ -115,11 +150,15 @@ export default function App() {
     }
 
     // Customer table and chairs.
-    addBox("table-top", 3.15, 0.95, -1.0, 1.5, 0.12, 1.2, woodMat, "table");
-    addBox("table-leg", 3.15, 0.45, -1.0, 0.12, 0.9, 0.12, darkMat, "table");
+    addRounded("table-top", 3.15, 0.95, -1.0, 1.5, 0.12, 1.2, 0.12, woodMat, "table");
+    addCylinder("table-pedestal", 3.15, 0.47, -1.0, 0.22, 0.28, 0.86, darkMat, "table");
+    addCylinder("table-foot", 3.15, 0.08, -1.0, 0.38, 0.38, 0.08, darkMat, "table");
     for (const [x, z] of [[2.25, -1.0], [4.05, -1.0], [3.15, -1.85], [3.15, -0.15]]) {
-      addBox("chair-seat", x, 0.5, z, 0.65, 0.12, 0.65, woodMat, "table");
-      addBox("chair-back", x, 0.95, z - 0.27, 0.65, 0.85, 0.12, darkMat, "table");
+      addRounded("chair-seat", x, 0.5, z, 0.65, 0.12, 0.65, 0.09, woodMat, "table");
+      addRounded("chair-back", x, 0.92, z - 0.27, 0.65, 0.72, 0.12, 0.07, darkMat, "table");
+      for (const dx of [-0.23, 0.23]) for (const dz of [-0.23, 0.23]) {
+        addCylinder("chair-leg", x + dx, 0.25, z + dz, 0.025, 0.035, 0.48, darkMat, "table");
+      }
     }
 
     // Decorative plant.
