@@ -89,7 +89,7 @@ button{font:inherit}
 .scale-status{font-size:9px;font-style:normal;font-weight:800;letter-spacing:1px;color:#d9b77e}
 .scale-status.is-ready{color:#9cdbad}
 .scale-meter{width:100%;height:5px;overflow:hidden;border-radius:99px;background:#ffffff24;margin-top:5px}.scale-meter span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#bda078,#a9d5ad);transition:width .18s ease}.scale-remaining{font-size:9px;color:#c0c9be}
-.scale-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+.scale-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0}.scale-controls button{padding:0 2px;font-size:9px}
 .scale-controls button,.scale-tare{min-height:36px;border:1px solid #ffffff25;border-radius:7px;background:#ffffff0d;color:#f5f2e9;font-size:11px;font-weight:800}
 .scale-controls button:active{background:#d8bd91;color:#20231e}
 .scale-tare{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:32px;font-size:9px;letter-spacing:.5px;color:#d8bd91}
