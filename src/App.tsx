@@ -929,6 +929,8 @@ export default function App() {
       window.removeEventListener("barista-graphics", handleGraphics);
       window.removeEventListener("barista-player-appearance", updatePlayerAppearance);
       camera.remove(playerView);
+      scene.remove(milkPitcher);
+      milkPitcher.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); });
       armGeometry.dispose(); handGeometry.dispose(); sleeveMaterial.dispose(); skinMaterial.dispose();
       window.removeEventListener("barista-loyalty-update", handleLoyaltyUpdate);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
