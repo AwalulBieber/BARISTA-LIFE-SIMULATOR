@@ -142,8 +142,8 @@ const buildOrderSteps = (order: string, toppings: string[] = []): RecipeStep[] =
 
 const targetInfo: Record<string, Target> = {
   counter: { id: "counter", label: "Meja barista", hint: "Area kerja barista. Peralatan kopi akan ditempatkan di sini." },
-  espresso: { id: "espresso", label: "Mesin espresso", hint: "Mesin espresso profesional. Interaksi tombol mesin akan dikembangkan pada tahap berikutnya." },
-  grinder: { id: "grinder", label: "Coffee grinder", hint: "Penggiling biji kopi. Tahap berikutnya akan menambahkan hopper, dosis, dan proses grinding." },
+  espresso: { id: "espresso", label: "Mesin espresso", hint: "Pastikan dosis kopi sudah digiling dan ditimbang, lalu ekstrak espresso sesuai resep." },
+  grinder: { id: "grinder", label: "Coffee grinder", hint: "Giling biji kopi sesuai dosis resep setelah menimbangnya di timbangan digital." },
   door: { id: "door", label: "Pintu depan", hint: "Pintu masuk coffee shop." },
   table: { id: "table", label: "Meja pelanggan", hint: "Area duduk pelanggan. Sistem pelanggan akan ditambahkan pada tahap berikutnya." },
   plant: { id: "plant", label: "Tanaman dekorasi", hint: "Dekorasi interior coffee shop." },
