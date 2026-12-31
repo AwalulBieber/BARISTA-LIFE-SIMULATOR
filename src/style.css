@@ -96,3 +96,19 @@ button{font:inherit}
 .supplier-buy button{padding:7px 9px;border:0;border-radius:7px;background:#e2d2b7;color:#25251f;font-size:9px;font-weight:800}
 .supplier-buy button:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:700px){.top-actions{gap:5px}.money-display{font-size:9px;padding:8px 7px}.supplier-button{font-size:8px;padding:9px 7px}.supplier-card{top:50%;right:50%;bottom:auto;transform:translate(50%,-50%);max-height:74vh}.supplier-row{gap:7px}.supplier-buy{gap:5px}.supplier-buy b{font-size:9px}}
+
+
+.report-card{z-index:21;top:50%;right:50%;bottom:auto;transform:translate(50%,-50%);width:min(440px,calc(100vw - 28px));max-height:76vh;overflow:auto}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.report-grid>div{display:flex;flex-direction:column;gap:7px;padding:11px;border:1px solid #ffffff1c;border-radius:9px;background:#ffffff0a}
+.report-grid span,.report-profit span{font-size:10px;color:#c2c5bb}
+.report-grid strong{font-size:13px;font-variant-numeric:tabular-nums}
+.report-profit{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:9px;background:#ffffff0d;margin-bottom:16px}
+.report-profit strong{font-size:14px;font-variant-numeric:tabular-nums}
+.report-profit .positive{color:#a8d7ad}.report-profit .negative{color:#f0aa8f}
+.report-subtitle{margin:8px 0}
+.report-sales{display:flex;flex-direction:column;gap:7px;margin:8px 0 12px}
+.report-sales>div{display:flex;justify-content:space-between;gap:10px;font-size:11px;padding:8px 0;border-bottom:1px solid #ffffff18}
+.report-sales strong{white-space:nowrap;color:#e5d5ba}
+.report-note{font-size:10px!important;color:#aeb3a8!important;margin-top:12px!important}
+@media(max-width:700px){.report-card{top:50%;right:50%;bottom:auto;transform:translate(50%,-50%);max-height:72vh}.report-grid>div{padding:8px}.report-grid strong{font-size:11px}.report-profit{align-items:flex-start;flex-direction:column}}
