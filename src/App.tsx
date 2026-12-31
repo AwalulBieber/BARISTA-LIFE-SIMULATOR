@@ -457,7 +457,7 @@ export default function App() {
   }, [gameMinute, openingTime, closingTime]);
 
   useEffect(() => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, menuPriceOverrides, ownedDecorations, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
+    const save: GameSave = { version: 1, progressionXp, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, menuPriceOverrides, ownedDecorations, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
     if (!autosaveEnabled) return;
     try {
       localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
@@ -512,7 +512,7 @@ export default function App() {
   }, [gameMinute]);
 
   const saveNow = (slot = activeSaveSlot) => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, menuPriceOverrides, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
+    const save: GameSave = { version: 1, progressionXp, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, menuPriceOverrides, ownedDecorations, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
     try {
       localStorage.setItem(`barista-life-save-slot-${slot}`, JSON.stringify(save));
       setSaveNotice("Progress tersimpan");
