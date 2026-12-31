@@ -806,7 +806,7 @@ export default function App() {
         const tail = new THREE.Mesh(new THREE.BoxGeometry(.055, .12, .2), tailMat);
         tail.position.set(-1.085, .78, side * .34); group.add(tail); taillights.push(tailMat);
       }
-      group.scale.setScalar(scale); group.position.set(x, 0, z); scene.add(group);
+      group.scale.setScalar(scale); group.position.set(x, 0, z); group.rotation.y = speed < 0 ? Math.PI : 0; scene.add(group);
       trafficVehicles.push({ group, speed, origin: x, range: 26, wheels, headlights, taillights });
     };
     makeTrafficVehicle(-17, 14.2, "#e8e5dc", 2.6, .9);
