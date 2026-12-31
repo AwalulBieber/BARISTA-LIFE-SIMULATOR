@@ -1036,6 +1036,41 @@ export default function App() {
     // Counter and coffee equipment.
     addBox("counter-body", -0.5, 0.55, -2.0, 4.7, 1.1, 1.05, darkMat, "counter");
     addBox("counter-top", -0.5, 1.14, -2.0, 4.9, 0.12, 1.18, mat("#d7c5aa"), "counter");
+
+    // Compact barista prep extension and stainless wash station.
+    addRounded("barista-prep-table", 3.75, 1.02, -4.55, 2.25, .16, 1.05, .035, mat("#c9b99f"), "counter");
+    addRounded("prep-table-front-apron", 3.75, .78, -4.08, 2.12, .34, .07, .025, darkMat, "counter");
+    addRounded("prep-table-leg-left", 2.82, .42, -4.55, .09, .84, .09, .025, metalMat, "counter");
+    addRounded("prep-table-leg-right", 4.68, .42, -4.55, .09, .84, .09, .025, metalMat, "counter");
+    addRounded("barista-sink-basin", 3.72, 1.115, -4.55, .92, .055, .65, .06, mat("#66716e", .35, .55), "sink");
+    addRounded("sink-inner-well", 3.72, 1.145, -4.55, .72, .018, .46, .055, mat("#252d2a", .22, .4), "sink");
+    addCylinder("sink-drain-ring", 3.72, 1.16, -4.55, .065, .065, .018, metalMat, "sink");
+    addCylinder("sink-drain-hole", 3.72, 1.171, -4.55, .035, .035, .008, darkMat, "sink");
+    addCylinder("sink-faucet-base", 3.72, 1.18, -4.88, .055, .055, .055, metalMat, "sink");
+    addCylinder("sink-faucet-riser", 3.72, 1.34, -4.88, .025, .025, .28, metalMat, "sink");
+    addCylinder("sink-faucet-spout", 3.72, 1.47, -4.72, .025, .025, .28, metalMat, "sink");
+    addCylinder("sink-hot-handle", 3.48, 1.22, -4.88, .035, .035, .055, mat("#b86b5b"), "sink");
+    addCylinder("sink-cold-handle", 3.96, 1.22, -4.88, .035, .035, .055, mat("#668ba2"), "sink");
+    // Small draining rack with slots for washed pitchers and cups.
+    addRounded("sink-drying-rack-base", 4.55, 1.13, -4.58, .52, .035, .62, .018, darkMat, "counter");
+    for(let i=0;i<5;i++) addBox("drying-rack-rail", 4.35+i*.1, 1.17, -4.58, .012, .025, .55, metalMat, "counter");
+    for(let i=0;i<3;i++) addCylinder("drying-rack-cup", 4.4+i*.14, 1.28, -4.58, .045, .045, .18, mat("#e9e8df"), "counter");
+    // Wall-mounted storage for towels, cleaning tools and barista accessories.
+    addRounded("barista-storage-cabinet", 3.75, 2.35, -5.52, 2.0, .95, .38, .045, mat("#3a403c"), "shelf");
+    addRounded("storage-cabinet-door-left", 3.25, 2.35, -5.315, .94, .86, .035, mat("#d5d0c5"), "shelf");
+    addRounded("storage-cabinet-door-right", 4.25, 2.35, -5.315, .94, .86, .035, mat("#d5d0c5"), "shelf");
+    addCylinder("storage-door-knob-left", 3.68, 2.35, -5.285, .025, .025, .035, metalMat, "shelf");
+    addCylinder("storage-door-knob-right", 3.82, 2.35, -5.285, .025, .025, .035, metalMat, "shelf");
+    // Folded microfiber towels and a small utensil caddy on the prep surface.
+    addRounded("barista-cloth-folded", 2.98, 1.13, -4.2, .32, .045, .24, .025, mat("#788b83"), "counter");
+    addRounded("barista-cloth-fold-edge", 2.98, 1.16, -4.2, .28, .012, .035, .008, mat("#a9b8ae"), "counter");
+    addRounded("utensil-caddy", 4.85, 1.25, -4.22, .22, .26, .22, .025, darkMat, "counter");
+    for(let i=0;i<4;i++) addCylinder("caddy-utensil", 4.78+i*.045, 1.48, -4.22, .012, .012, .24, metalMat, "counter");
+    // Compact lidded waste bin beside the prep table.
+    addRounded("barista-waste-bin-body", 5.05, .48, -3.72, .42, .78, .42, .055, mat("#343b37"), "counter");
+    addRounded("barista-waste-bin-lid", 5.05, .89, -3.72, .45, .055, .45, .025, metalMat, "counter");
+    addRounded("barista-waste-bin-opening", 5.05, .925, -3.72, .2, .012, .12, .012, mat("#171b19"), "counter");
+    addRounded("barista-waste-bin-foot-pedal", 5.05, .13, -3.43, .16, .035, .12, .012, metalMat, "counter");
     // Rounded commercial espresso machine with group-heads, cup warmer and controls.
     const machine = addRounded("espresso-machine", -1.65, 1.78, -2.0, 1.34, 1.08, 0.78, 0.1, metalMat, "espresso");
     addRounded("machine-front-panel", -1.65, 1.69, -1.59, 1.12, 0.53, 0.045, 0.035, darkMat, "espresso");
