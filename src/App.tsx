@@ -28,6 +28,14 @@ const menuPrices: Record<string, number> = {
   "Iced Chocolate": 20000, "Hot Chocolate": 19000, "Hazelnut Chocolate": 22000, "Taro Latte": 20000,
   "Red Velvet": 20000, "Thai Tea": 16000, "Lemon Tea": 14000, "Strawberry Milk": 19000, "Milk Tea": 16000, "Kentang Goreng": 15000, "Chicken Nugget": 17000, "Indomie Goreng": 12000, "Indomie Kuah": 12000, "Roti Bakar": 15000
 };
+const cityDestinations = [
+  { id: "shop", name: "Coffee shop", detail: "Kedai milikmu", x: 0, z: 7.5, icon: "☕" },
+  { id: "minimart", name: "Toko sembako", detail: "Belanja kebutuhan harian", x: -11, z: 14.2, icon: "🛒" },
+  { id: "photocopy", name: "Fotokopi", detail: "Ruko sebelah kedai", x: 11, z: 14.2, icon: "▤" },
+  { id: "workshop", name: "Bengkel", detail: "Area servis kendaraan", x: -22, z: 21.3, icon: "🔧" },
+  { id: "warung", name: "Warung", detail: "Tempat makan sekitar", x: 22, z: 21.3, icon: "🍜" },
+  { id: "town", name: "Pusat kota", detail: "Area jalan utama", x: 0, z: 29, icon: "＋" }
+] as const;
 const supplierItems: SupplierItem[] = [
   { key: "beans", pack: 1000, price: 145000 }, { key: "milk", pack: 1000, price: 22000 },
   { key: "water", pack: 5000, price: 9000 }, { key: "ice", pack: 1000, price: 6000 },
@@ -309,6 +317,8 @@ export default function App() {
   const [reportOpen, setReportOpen] = useState(false);
   const [operationsOpen, setOperationsOpen] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const [playerPosition, setPlayerPosition] = useState({ x: 0, z: 0 });
+  const [cityWaypoint, setCityWaypoint] = useState<(typeof cityDestinations)[number] | null>(null);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [phoneTab, setPhoneTab] = useState<"home" | "bank" | "calendar" | "map" | "social" | "reviews" | "inventory">("home");
   const [shopOpen, setShopOpen] = useState(true);
@@ -748,6 +758,20 @@ export default function App() {
       const streetLamp = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 8), new THREE.MeshStandardMaterial({ color: "#f5dfaa", emissive: "#f5c46a", emissiveIntensity: .45 }));
       streetLamp.position.set(x + .85, 3.82, 10.1); scene.add(streetLamp);
     }
+    const waypointMarker = new THREE.Group();
+    const waypointBeam = new THREE.Mesh(new THREE.CylinderGeometry(.08, .16, 3.2, 10), new THREE.MeshBasicMaterial({ color: "#f0c36a", transparent: true, opacity: .28 }));
+    waypointBeam.position.y = 1.65; waypointMarker.add(waypointBeam);
+    const waypointOrb = new THREE.Mesh(new THREE.SphereGeometry(.28, 14, 10), new THREE.MeshStandardMaterial({ color: "#ffe09a", emissive: "#e6a83c", emissiveIntensity: 1.1 }));
+    waypointOrb.position.y = 3.35; waypointMarker.add(waypointOrb);
+    const waypointRing = new THREE.Mesh(new THREE.TorusGeometry(.62, .055, 8, 24), new THREE.MeshBasicMaterial({ color: "#f0c36a" }));
+    waypointRing.rotation.x = Math.PI / 2; waypointRing.position.y = .08; waypointMarker.add(waypointRing);
+    waypointMarker.visible = false; scene.add(waypointMarker);
+    const handleCityWaypoint = (event: Event) => {
+      const point = (event as CustomEvent<{ x: number; z: number } | null>).detail;
+      waypointMarker.visible = !!point;
+      if (point) waypointMarker.position.set(point.x, 0, point.z);
+    };
+    window.addEventListener("barista-city-waypoint", handleCityWaypoint);
     const trafficVehicles: { group: THREE.Group; speed: number; origin: number; range: number }[] = [];
     const makeTrafficVehicle = (x: number, z: number, color: string, speed: number, scale = 1) => {
       const group = new THREE.Group();
@@ -1207,6 +1231,11 @@ export default function App() {
       const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
       previousTime = time;
       customerSystem.update(delta);
+      if (waypointMarker.visible) {
+        waypointOrb.position.y = 3.25 + Math.sin(time * .004) * .22;
+        waypointRing.rotation.z += delta * .8;
+      }
+      if (frame % 12 === 0) window.dispatchEvent(new CustomEvent("barista-player-position", { detail: { x: camera.position.x, z: camera.position.z } }));
       trafficVehicles.forEach(vehicle => {
         vehicle.group.position.x += vehicle.speed * delta;
         if (vehicle.group.position.x > vehicle.origin + vehicle.range) vehicle.group.position.x = vehicle.origin - vehicle.range;
@@ -1352,6 +1381,8 @@ export default function App() {
     const handleCityEventBoost = (e: Event) => customerSystem.setCityEventMultiplier((e as CustomEvent<number>).detail);
     const handleLoyaltyUpdate = (e: Event) => customerSystem.rememberCustomer((e as CustomEvent<string>).detail);
     Object.keys(loadedSave?.loyaltyVisits ?? {}).forEach(name => customerSystem.rememberCustomer(name));
+    const handlePlayerPosition = (event: Event) => setPlayerPosition((event as CustomEvent<{ x: number; z: number }>).detail);
+    window.addEventListener("barista-player-position", handlePlayerPosition);
     window.addEventListener("barista-target", handleTarget);
     window.addEventListener("barista-customer", handleCustomer);
     window.addEventListener("barista-accept-order", handleAcceptOrder);
@@ -1376,6 +1407,8 @@ export default function App() {
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
+      window.removeEventListener("barista-player-position", handlePlayerPosition);
+      window.removeEventListener("barista-city-waypoint", handleCityWaypoint);
       window.removeEventListener("barista-target", handleTarget);
       window.removeEventListener("barista-customer", handleCustomer);
       window.removeEventListener("barista-accept-order", handleAcceptOrder);
@@ -1493,8 +1526,18 @@ export default function App() {
             </>}
             {phoneTab === "map" && <>
               <span className="hud-label">PETA KOTA</span><h2>Area sekitar</h2>
-              <div className="phone-map"><div className="map-road road-one"></div><div className="map-road road-two"></div><span className="map-pin shop-pin">☕<small>Toko kamu</small></span><span className="map-pin home-pin">⌂<small>Rumah</small></span><span className="map-pin town-pin">＋<small>Pusat kota</small></span></div>
-              <p className="report-note">Lingkungan kota 3D sudah bisa dijelajahi dengan berjalan keluar melalui pintu depan. Peta navigasi kendaraan masih dalam pengembangan.</p>
+              <div className="city-map-status"><span>POSISI SEKARANG</span><strong>{playerPosition.z <= 5.55 ? "Di dalam coffee shop" : playerPosition.z > 26 ? "Pusat kota" : playerPosition.x < -15 ? "Area bengkel" : playerPosition.x > 15 ? "Area warung" : "Jalan sekitar kedai"}</strong><small>X {playerPosition.x.toFixed(1)} · Z {playerPosition.z.toFixed(1)}</small></div>
+              <div className="phone-map city-live-map">
+                <div className="map-road road-one"></div><div className="map-road road-two"></div>
+                <span className="map-pin shop-pin">☕<small>Kedai</small></span>
+                <span className="map-pin home-pin">🛒<small>Sembako</small></span>
+                <span className="map-pin town-pin">＋<small>Pusat</small></span>
+                <span className="map-pin player-live-pin" style={{ left: (Math.max(3, Math.min(97, (playerPosition.x + 25) / 50 * 100))) + "%", top: (Math.max(5, Math.min(95, (playerPosition.z - 5) / 26 * 100))) + "%" }}>●<small>Kamu</small></span>
+                {cityWaypoint && <span className="map-pin waypoint-live-pin" style={{ left: ((cityWaypoint.x + 25) / 50 * 100) + "%", top: ((cityWaypoint.z - 5) / 26 * 100) + "%" }}>◆<small>Tujuan</small></span>}
+              </div>
+              {cityWaypoint && <div className="city-waypoint-status"><span>TUJUAN NAVIGASI</span><strong>{cityWaypoint.name}</strong><small>Jarak garis lurus ±{Math.round(Math.hypot(cityWaypoint.x-playerPosition.x, cityWaypoint.z-playerPosition.z))} m</small><button onClick={() => { setCityWaypoint(null); window.dispatchEvent(new CustomEvent("barista-city-waypoint", { detail: null })); }}>HAPUS TUJUAN</button></div>}
+              <div className="city-destination-list"><strong>DESTINASI SEKITAR</strong>{cityDestinations.map(destination => <button key={destination.id} className={cityWaypoint?.id === destination.id ? "active" : ""} onClick={() => { setCityWaypoint(destination); window.dispatchEvent(new CustomEvent("barista-city-waypoint", { detail: destination })); setHint("Tujuan dipasang: " + destination.name + ". Ikuti penanda cahaya di dunia 3D."); }}><span>{destination.icon}</span><span><b>{destination.name}</b><small>{destination.detail}</small></span><em>{Math.round(Math.hypot(destination.x-playerPosition.x,destination.z-playerPosition.z))} m</em></button>)}</div>
+              <p className="report-note">Peta mengikuti posisi pemain secara langsung. Pilih tujuan untuk menampilkan penanda cahaya di dunia 3D.</p>
             </>}
             {phoneTab === "social" && <>
               <span className="hud-label">MEDIA SOSIAL TOKO</span><h2>Promosi coffee shop</h2>
