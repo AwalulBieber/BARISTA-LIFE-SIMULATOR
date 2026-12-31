@@ -290,6 +290,12 @@ export function createCustomerSystem(scene: THREE.Scene) {
       c.phase = "preparing";
       return true;
     },
+    cancelOrder(id: number) {
+      const c = customers.find((item) => item.id === id);
+      if (!c || c.phase !== "preparing") return false;
+      c.phase = "queue";
+      return true;
+    },
     serveOrder(id: number) {
       const c = customers.find((item) => item.id === id);
       if (!c || c.phase !== "preparing") return false;
