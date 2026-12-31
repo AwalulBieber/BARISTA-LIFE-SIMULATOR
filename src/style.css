@@ -180,3 +180,10 @@ button{font:inherit}
 .city-event-card>strong{display:block;margin-top:7px;font:600 17px 'Space Grotesk';color:#f5eee0}
 .city-event-card p{margin:6px 0 10px;font-size:10px;line-height:1.5;color:#c7c9c1}
 .city-event-card>b{font-size:10px;color:#e4cda7}
+
+
+.quick-menu-wrap{position:relative;pointer-events:auto}
+.quick-menu{position:absolute;top:46px;right:0;z-index:30;min-width:164px;padding:6px;border:1px solid #ffffff35;border-radius:12px;background:rgba(25,28,25,.96);box-shadow:0 12px 35px #0006;backdrop-filter:blur(14px)}
+.quick-menu button{display:block;width:100%;padding:11px 12px;border:0;border-radius:7px;background:transparent;color:#f4f0e5;text-align:left;font-size:11px;cursor:pointer}
+.quick-menu button:active,.quick-menu button:hover{background:#ffffff16}
+@media(max-width:700px){.quick-menu{top:44px;right:0}.top-actions{gap:7px}}
