@@ -405,19 +405,39 @@ export default function App() {
         const gain = audio.createGain();
         const now = audio.currentTime;
         const tones: Record<string, [number, number, number]> = {
-          tap: [520, 0.045, 0.025], grinder: [115, 0.22, 0.035],
-          espresso: [190, 0.3, 0.03], success: [740, 0.12, 0.04],
-          error: [165, 0.16, 0.035], fry: [92, 0.42, 0.028]
+          tap: [520, 0.045, 0.025], grinder: [115, 0.32, 0.035],
+          espresso: [190, 0.42, 0.03], success: [740, 0.12, 0.04],
+          error: [165, 0.16, 0.035], fry: [92, 0.48, 0.028],
+          steam: [680, 0.34, 0.012], boil: [145, 0.5, 0.018],
+          toast: [330, 0.16, 0.018], footstep: [78, 0.075, 0.018],
+          traffic: [68, 0.65, 0.018], door: [245, 0.18, 0.025], rain: [1250, 0.7, 0.008]
         };
         const [frequency, duration, loudness] = tones[kind] ?? tones.tap;
-        oscillator.type = kind === "grinder" ? "sawtooth" : "sine";
+        oscillator.type = kind === "grinder" || kind === "traffic" ? "sawtooth" : kind === "rain" || kind === "steam" || kind === "fry" ? "triangle" : "sine";
         oscillator.frequency.setValueAtTime(frequency, now);
         if (kind === "success") oscillator.frequency.exponentialRampToValueAtTime(1040, now + duration);
+        if (kind === "traffic") oscillator.frequency.exponentialRampToValueAtTime(38, now + duration);
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.exponentialRampToValueAtTime(loudness * audioVolume, now + 0.008);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
         oscillator.connect(gain); gain.connect(audio.destination);
         oscillator.start(now); oscillator.stop(now + duration + 0.02);
+        if (["steam", "boil", "fry", "rain", "footstep"].includes(kind)) {
+          const length = Math.max(1, Math.floor(audio.sampleRate * duration));
+          const buffer = audio.createBuffer(1, length, audio.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (kind === "footstep" ? 0.22 : 0.5);
+          const noise = audio.createBufferSource();
+          const filter = audio.createBiquadFilter();
+          const noiseGain = audio.createGain();
+          noise.buffer = buffer;
+          filter.type = kind === "rain" || kind === "steam" ? "highpass" : "lowpass";
+          filter.frequency.value = kind === "rain" ? 3200 : kind === "steam" ? 1500 : kind === "footstep" ? 180 : 700;
+          noiseGain.gain.setValueAtTime(loudness * audioVolume * 0.8, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          noise.connect(filter); filter.connect(noiseGain); noiseGain.connect(audio.destination);
+          noise.start(now); noise.stop(now + duration);
+        }
       } catch { /* Audio may be unavailable in the browser. */ }
     };
     window.addEventListener("barista-sound", playSound);
@@ -1147,6 +1167,7 @@ export default function App() {
     let stationAnimationLeft = 0;
     let stationAnimationDuration = 1.8;
     let playerWalkPhase = 0;
+    let footstepSoundCooldown = 0;
     let playerActionPulse = 0;
     const buttonRestY = brewButtons.map(button => button.position.y);
     const handleRestX = portafilterHandles.map(handle => handle.rotation.x);
@@ -1154,7 +1175,7 @@ export default function App() {
     const pitcherRestRotation = milkPitcher.rotation.z;
     const handleStationAnimation = (event: Event) => {
       stationAnimation = (event as CustomEvent<string>).detail;
-      window.dispatchEvent(new CustomEvent("barista-sound", { detail: stationAnimation === "grinder" ? "grinder" : stationAnimation === "espresso" ? "espresso" : stationAnimation === "fry" ? "fry" : stationAnimation === "boil" ? "boil" : stationAnimation === "toast" ? "tap" : "tap" }));
+      window.dispatchEvent(new CustomEvent("barista-sound", { detail: stationAnimation === "grinder" ? "grinder" : stationAnimation === "espresso" ? "espresso" : stationAnimation === "fry" ? "fry" : stationAnimation === "boil" ? "boil" : stationAnimation === "steam" ? "steam" : stationAnimation === "toast" ? "toast" : "tap" }));
       stationAnimationDuration = stationAnimation === "fry" || stationAnimation === "boil" || stationAnimation === "toast" ? 4.2 : stationAnimation === "steam" ? 3.2 : 1.8;
       stationAnimationLeft = stationAnimationDuration;
       playerActionPulse = 1;
@@ -1449,6 +1470,11 @@ export default function App() {
         }
       }
       const moving = direction.lengthSq() > 0.001;
+      footstepSoundCooldown = Math.max(0, footstepSoundCooldown - delta);
+      if (moving && footstepSoundCooldown <= 0) {
+        window.dispatchEvent(new CustomEvent("barista-sound", { detail: "footstep" }));
+        footstepSoundCooldown = 0.42 / Math.max(0.7, moveSpeedRef.current);
+      }
       const walkSway = moving ? Math.sin(playerWalkPhase) : 0;
       const stepBounce = moving ? Math.abs(Math.sin(playerWalkPhase * 2)) : 0;
       // Gentle first-person body motion keeps movement readable without making the camera uncomfortable.
@@ -1484,7 +1510,7 @@ export default function App() {
     const handleTarget = (e: Event) => {
       setActiveCustomer(null);
       setSelected((e as CustomEvent<Target>).detail);
-      window.dispatchEvent(new CustomEvent("barista-sound", { detail: "tap" }));
+      window.dispatchEvent(new CustomEvent("barista-sound", { detail: (e as CustomEvent<Target>).detail.id === "door" ? "door" : "tap" }));
     };
     const handleCustomer = (e: Event) => {
       setSelected(null);
