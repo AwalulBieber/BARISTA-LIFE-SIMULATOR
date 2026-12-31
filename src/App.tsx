@@ -694,6 +694,101 @@ export default function App() {
       return mesh;
     };
 
+    // Stage 6 — explorable Indonesian neighborhood outside the coffee shop.
+    const cityGroundMat = mat("#85877d");
+    const sidewalkMat = mat("#c5c0b3");
+    const roadMat = mat("#343a3a");
+    const laneMat = mat("#e6dfc9");
+    addBox("city-ground", 0, -0.28, 17, 54, 0.18, 38, cityGroundMat);
+    addBox("front-sidewalk", 0, -0.12, 8.4, 54, 0.12, 3.8, sidewalkMat);
+    addBox("city-road", 0, -0.17, 16.2, 54, 0.12, 11.2, roadMat);
+    addBox("far-sidewalk", 0, -0.1, 24.9, 54, 0.14, 6.2, sidewalkMat);
+    for (let x = -24; x <= 24; x += 6) {
+      addBox("road-lane-marking", x, -0.095, 16.2, 3.2, 0.018, 0.13, laneMat);
+    }
+    const makeShopHouse = (x: number, z: number, width: number, height: number, wallColor: string, sign: string) => {
+      const facade = mat(wallColor);
+      const trim = mat("#303530");
+      const glass = new THREE.MeshStandardMaterial({ color: "#78918d", roughness: .2, metalness: .1, transparent: true, opacity: .55 });
+      addBox("neighbor-shophouse", x, height / 2, z, width, height, 5.2, facade);
+      addBox("neighbor-roof", x, height + .12, z, width + .35, .24, 5.55, trim);
+      addBox("neighbor-shop-sign", x, height - 1.05, z + 2.66, width * .82, .62, .12, trim);
+      addBox("neighbor-window", x - width * .22, 1.65, z + 2.68, width * .32, 2.2, .08, glass);
+      addBox("neighbor-door", x + width * .22, 1.35, z + 2.7, .95, 2.7, .1, mat("#76543a"));
+      const signCanvas = document.createElement("canvas");
+      signCanvas.width = 512; signCanvas.height = 128;
+      const signContext = signCanvas.getContext("2d");
+      if (signContext) {
+        signContext.fillStyle = "#252a25"; signContext.fillRect(0, 0, 512, 128);
+        signContext.fillStyle = "#f1e8d5"; signContext.font = "bold 46px Arial";
+        signContext.textAlign = "center"; signContext.textBaseline = "middle";
+        signContext.fillText(sign, 256, 66, 470);
+      }
+      const texture = new THREE.CanvasTexture(signCanvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const signFace = new THREE.Mesh(new THREE.PlaneGeometry(width * .8, .48), new THREE.MeshBasicMaterial({ map: texture }));
+      signFace.position.set(x, height - 1.05, z + 2.735); scene.add(signFace);
+    };
+    makeShopHouse(-11, 14.2, 7.2, 6.2, "#c6b49a", "TOKO SEMBAKO");
+    makeShopHouse(11, 14.2, 7.2, 6.2, "#b8c2b4", "FOTOKOPI");
+    makeShopHouse(-22, 21.3, 7.2, 7.2, "#c4c0b5", "BENGKEL");
+    makeShopHouse(22, 21.3, 7.2, 7.2, "#c6b4a7", "WARUNG");
+    const streetTrees: THREE.Group[] = [];
+    for (const x of [-19, -7, 7, 19]) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.13, .18, 1.7, 8), mat("#72533b"));
+      trunk.position.y = .85; tree.add(trunk);
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(1.05, 10, 8), mat("#58765a"));
+      crown.position.y = 2.15; crown.scale.set(1.1, 1.15, 1); tree.add(crown);
+      tree.position.set(x, 0, 10.3); scene.add(tree); streetTrees.push(tree);
+    }
+    for (const x of [-16, -5, 5, 16]) {
+      addCylinder("streetlight-pole", x, 2.0, 10.1, .045, .065, 4, mat("#444a45", .4, .55));
+      addBox("streetlight-arm", x + .45, 3.9, 10.1, .9, .07, .07, mat("#444a45", .4, .55));
+      const streetLamp = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 8), new THREE.MeshStandardMaterial({ color: "#f5dfaa", emissive: "#f5c46a", emissiveIntensity: .45 }));
+      streetLamp.position.set(x + .85, 3.82, 10.1); scene.add(streetLamp);
+    }
+    const trafficVehicles: { group: THREE.Group; speed: number; origin: number; range: number }[] = [];
+    const makeTrafficVehicle = (x: number, z: number, color: string, speed: number, scale = 1) => {
+      const group = new THREE.Group();
+      const bodyMat = mat(color, .42, .12);
+      const windowMat = new THREE.MeshStandardMaterial({ color: "#91aaa9", roughness: .2, metalness: .1 });
+      const body = new THREE.Mesh(new RoundedBoxGeometry(2.15, .68, 1.12, 4, .12), bodyMat);
+      body.position.y = .68; group.add(body);
+      const cabin = new THREE.Mesh(new RoundedBoxGeometry(1.15, .52, .94, 4, .1), windowMat);
+      cabin.position.set(-.12, 1.22, 0); group.add(cabin);
+      for (const wx of [-.68, .68]) for (const wz of [-.53, .53]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .13, 12), mat("#202321"));
+        wheel.rotation.z = Math.PI / 2; wheel.position.set(wx, .34, wz); group.add(wheel);
+      }
+      group.scale.setScalar(scale); group.position.set(x, 0, z); scene.add(group);
+      trafficVehicles.push({ group, speed, origin: x, range: 26 });
+    };
+    makeTrafficVehicle(-17, 14.2, "#e8e5dc", 2.6, .9);
+    makeTrafficVehicle(9, 18.1, "#a94f3e", -2.1, .82);
+    makeTrafficVehicle(1, 14.2, "#315b72", 1.8, .72);
+    const makeParkedMotorbike = (x: number, z: number, color: string) => {
+      const bike = new THREE.Group();
+      const frame = mat(color, .48, .15), rubber = mat("#202321");
+      for (const wheelX of [-.48, .48]) {
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(.27, .07, 8, 14), rubber);
+        wheel.rotation.y = Math.PI / 2; wheel.position.set(wheelX, .34, 0); bike.add(wheel);
+      }
+      const body = new THREE.Mesh(new RoundedBoxGeometry(.82, .22, .24, 3, .05), frame);
+      body.position.y = .68; bike.add(body);
+      const seat = new THREE.Mesh(new RoundedBoxGeometry(.38, .12, .25, 3, .04), mat("#292b28"));
+      seat.position.set(-.1, .84, 0); bike.add(seat);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, .65), mat("#aeb5b1", .3, .7));
+      handle.position.set(.48, .91, 0); bike.add(handle);
+      bike.position.set(x, 0, z); scene.add(bike);
+    };
+    makeParkedMotorbike(4.1, 8.7, "#252a27");
+    makeParkedMotorbike(5.1, 8.7, "#b54e39");
+    // A small roadside kiosk and benches make the outside area feel lived-in.
+    addBox("street-kiosk-body", -4.8, .85, 10.4, 2.2, 1.7, 1.45, mat("#d2b88e"));
+    addBox("street-kiosk-awning", -4.8, 1.8, 10.4, 2.55, .16, 1.75, mat("#526c58"));
+    addBox("street-bench-seat", 8.0, .52, 9.7, 1.8, .12, .48, mat("#76543a"));
+    addBox("street-bench-back", 8.0, .95, 9.95, 1.8, .72, .12, mat("#76543a"));
     // Empty Indonesian shophouse shell.
     addBox("floor", 0, -0.12, 0, 12, 0.24, 12, floorMat);
     addBox("back-wall", 0, 2.1, -5.9, 12, 4.2, 0.2, wallMat);
@@ -1112,6 +1207,11 @@ export default function App() {
       const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
       previousTime = time;
       customerSystem.update(delta);
+      trafficVehicles.forEach(vehicle => {
+        vehicle.group.position.x += vehicle.speed * delta;
+        if (vehicle.group.position.x > vehicle.origin + vehicle.range) vehicle.group.position.x = vehicle.origin - vehicle.range;
+        if (vehicle.group.position.x < vehicle.origin - vehicle.range) vehicle.group.position.x = vehicle.origin + vehicle.range;
+      });
       if (rainyWeather) {
         const positions = rainGeometry.attributes.position as THREE.BufferAttribute;
         for (let i = 0; i < 360; i++) {
@@ -1200,8 +1300,14 @@ export default function App() {
         playerWalkPhase += delta * 9;
         direction.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
         camera.position.addScaledVector(direction, 0.075 * moveSpeedRef.current);
-        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -5.2, 5.2);
-        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -5.2, 5.2);
+        // Keep the player inside the shop footprint until they pass through the front entrance.
+        if (camera.position.z <= 5.55) {
+          camera.position.x = THREE.MathUtils.clamp(camera.position.x, -5.2, 5.2);
+          camera.position.z = THREE.MathUtils.clamp(camera.position.z, -5.2, 5.55);
+        } else {
+          camera.position.x = THREE.MathUtils.clamp(camera.position.x, -25, 25);
+          camera.position.z = THREE.MathUtils.clamp(camera.position.z, 5.56, 31);
+        }
       }
       const moving = direction.lengthSq() > 0.001;
       const walkSway = moving ? Math.sin(playerWalkPhase) : 0;
@@ -1332,7 +1438,7 @@ export default function App() {
         <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="icon-button phone-launch" onClick={() => setPhoneOpen(true)} aria-label="Buka smartphone"><Smartphone size={17} /></button><div className="quick-menu-wrap"><button className="icon-button" onClick={() => setQuickMenuOpen(value => !value)} aria-label="Menu utama"><Settings2 size={18} /></button>{quickMenuOpen && <div className="quick-menu"><button onClick={() => { saveNow(); setQuickMenuOpen(false); }}>Simpan permainan · Slot {activeSaveSlot}</button><button onClick={() => { setSaveSlotsOpen(true); setQuickMenuOpen(false); }}>Kelola slot save</button><button onClick={() => { setMainMenuOpen(true); setMainSettingsOpen(true); setQuickMenuOpen(false); }}>Pengaturan</button><button onClick={() => { setOperationsOpen(true); setQuickMenuOpen(false); }}>Operasional</button><button onClick={() => { setReportOpen(true); setQuickMenuOpen(false); }}>Laporan</button><button onClick={() => { setSupplierOpen(true); setQuickMenuOpen(false); }}>Supplier</button><button onClick={() => { setDecorationOpen(true); setQuickMenuOpen(false); }}>Interior & dekorasi</button><button onClick={() => { setIsMuted(value => !value); setQuickMenuOpen(false); }}>{isMuted ? "Aktifkan suara" : "Matikan suara"}</button></div>}</div></div>
       </header>
       {showCrosshair && <div className="crosshair" />}
-      <div className="left-hud"><span className="hud-label">LOKASI</span><strong>RUKO KOSONG</strong><span className="hud-sub">Persiapan coffee shop</span></div>
+      <div className="left-hud"><span className="hud-label">LOKASI</span><strong>AREA KOTA</strong><span className="hud-sub">Kedai · Jalan · Lingkungan</span></div>
       <div className="right-hud"><span className="hud-label">WAKTU</span><strong>{formattedGameTime}</strong><span className="hud-sub">Buka {openingTime} · Tutup {closingTime}</span></div>
       {showInteractionHints && <div className="bottom-hint"><MousePointer2 size={15} /><span>{selected ? selected.label : hint}</span><kbd>CLICK / TAP</kbd></div>}
       {showInteractionHints && <div className="controls-note"><span>W A S D</span> Bergerak <b>·</b> Geser layar untuk melihat</div>}
