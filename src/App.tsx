@@ -492,7 +492,7 @@ export default function App() {
           </>;
         })()}
       </div>}
-      {selected && <div className="interaction-card">
+      {selected && selected.id !== "scale" && <div className="interaction-card">
         <button className="close-card" onClick={() => setSelected(null)}>×</button>
         <span className="hud-label">INTERAKSI OBJEK</span>
         <h2>{selected.label}</h2>
