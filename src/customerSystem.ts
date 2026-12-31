@@ -234,6 +234,17 @@ export function createCustomerSystem(scene: THREE.Scene) {
           }
           c.activityTimer = 2.5 + Math.random() * 3.5;
         }
+        // Smoothly blend seated customer poses instead of snapping between activities.
+        const drinking = c.activity === "drink";
+        const usingPhone = c.activity === "phone";
+        const armTarget = drinking ? -1.35 : usingPhone ? -1.2 : -0.85;
+        c.arms.forEach((arm) => { arm.rotation.x = THREE.MathUtils.lerp(arm.rotation.x, armTarget, Math.min(1, dt * 5)); });
+        const cupTarget = drinking ? new THREE.Vector3(0.24, 1.23, 0.24) : new THREE.Vector3(0.28, 0.86, 0.18);
+        c.cup.position.lerp(cupTarget, Math.min(1, dt * 4.5));
+        const headTarget = drinking ? -0.12 : usingPhone ? 0.08 : Math.sin(c.bob * 0.3) * 0.08;
+        c.head.rotation.x = THREE.MathUtils.lerp(c.head.rotation.x, headTarget, Math.min(1, dt * 3.5));
+        c.torso.position.y = 0.94 + Math.sin(c.bob * 0.45) * 0.012;
+        c.head.position.y = 1.43 + Math.sin(c.bob * 0.45 + 0.5) * 0.009;
         if (c.wait <= 0) {
           c.phase = "leave";
           c.phone.visible = false;
