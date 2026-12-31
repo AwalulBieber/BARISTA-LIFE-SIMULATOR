@@ -539,8 +539,8 @@ export default function App() {
 
     const onMouseMove = (e: MouseEvent) => {
       if (document.pointerLockElement === renderer.domElement || freeLookRef.current) {
-        yaw -= e.movementX * 0.002;
-        pitch -= e.movementY * 0.002;
+        yaw -= e.movementX * 0.002 * cameraSensitivityRef.current;
+        pitch -= e.movementY * 0.002 * cameraSensitivityRef.current;
         pitch = THREE.MathUtils.clamp(pitch, -1.15, 1.15);
       }
     };
@@ -582,8 +582,8 @@ export default function App() {
       const y = e.touches[0].clientY;
       const rect = renderer.domElement.getBoundingClientRect();
       if (x < rect.left + rect.width * 0.42) return;
-      yaw -= (x - lastX) * 0.004;
-      pitch -= (y - lastY) * 0.004;
+      yaw -= (x - lastX) * 0.004 * cameraSensitivityRef.current;
+      pitch -= (y - lastY) * 0.004 * cameraSensitivityRef.current;
       pitch = THREE.MathUtils.clamp(pitch, -1.15, 1.15);
       lastX = x; lastY = y;
     };
@@ -711,7 +711,7 @@ export default function App() {
     };
   }, []);
 
-  const startLook = () => {
+  useEffect(() => { window.dispatchEvent(new CustomEvent("barista-graphics", { detail: graphicsPreset })); }, [graphicsPreset]);\n\n  const startLook = () => {
     setFreeLook((v) => !v);
     if (!freeLook && mountRef.current) mountRef.current.querySelector("canvas")?.requestPointerLock?.();
     else if (document.pointerLockElement) document.exitPointerLock();
