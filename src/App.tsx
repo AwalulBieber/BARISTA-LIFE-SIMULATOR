@@ -6,9 +6,9 @@ import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, V
 
 type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
-type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup" | "potatoes" | "nuggets" | "indomie" | "eggs";
+type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup" | "potatoes" | "nuggets" | "indomie" | "eggs" | "sausage" | "meatballs" | "cheese";
 type RecipeStep = { station: "grinder" | "counter" | "espresso" | "fryer" | "stove"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
-type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[] };
+type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[]; toppings: string[] };
 type SupplierItem = { key: IngredientKey; pack: number; price: number };
 const menuPrices: Record<string, number> = {
   "Es Kopi Susu": 18000, "Kopi Susu Gula Aren": 20000, "Vanilla Latte": 22000, "Caramel Latte": 22000,
@@ -26,18 +26,19 @@ const supplierItems: SupplierItem[] = [
   { key: "tea", pack: 100, price: 16000 }, { key: "taro", pack: 250, price: 25000 },
   { key: "redVelvet", pack: 250, price: 27000 }, { key: "strawberrySyrup", pack: 500, price: 32000 },
   { key: "potatoes", pack: 1000, price: 28000 }, { key: "nuggets", pack: 500, price: 32000 },
-  { key: "indomie", pack: 40, price: 140000 }, { key: "eggs", pack: 30, price: 60000 }
+  { key: "indomie", pack: 40, price: 140000 }, { key: "eggs", pack: 30, price: 60000 },
+  { key: "sausage", pack: 500, price: 38000 }, { key: "meatballs", pack: 500, price: 42000 }, { key: "cheese", pack: 250, price: 35000 }
 ];
 const ingredientNames: Record<IngredientKey, string> = {
   beans: "Biji kopi (g)", milk: "Susu (ml)", water: "Air (ml)", ice: "Es batu (g)",
   sugarSyrup: "Gula cair (ml)", flavorSyrup: "Sirup rasa (ml)", chocolate: "Bubuk cokelat (g)",
   matcha: "Bubuk matcha (g)", tea: "Teh (g)", taro: "Bubuk taro (g)",
-  redVelvet: "Bubuk red velvet (g)", strawberrySyrup: "Sirup strawberry (ml)", potatoes: "Kentang beku (g)", nuggets: "Chicken nugget (g)", indomie: "Mi instan (g)", eggs: "Telur (g)"
+  redVelvet: "Bubuk red velvet (g)", strawberrySyrup: "Sirup strawberry (ml)", potatoes: "Kentang beku (g)", nuggets: "Chicken nugget (g)", indomie: "Mi instan (g)", eggs: "Telur (g)", sausage: "Sosis (g)", meatballs: "Bakso (g)", cheese: "Keju (g)"
 };
 const initialInventory: Record<IngredientKey, number> = {
   beans: 500, milk: 3000, water: 5000, ice: 2000, sugarSyrup: 500,
   flavorSyrup: 500, chocolate: 300, matcha: 200, tea: 200, taro: 200,
-  redVelvet: 200, strawberrySyrup: 300, potatoes: 1000, nuggets: 500, indomie: 850, eggs: 550
+  redVelvet: 200, strawberrySyrup: 300, potatoes: 1000, nuggets: 500, indomie: 850, eggs: 550, sausage: 500, meatballs: 500, cheese: 250
 };
 const espressoRecipe = (finish: string, finishItems: Partial<Record<IngredientKey, number>>): RecipeStep[] => [
   { station: "grinder", label: "GRINDER", instruction: "Giling 18 gram biji kopi sesuai dosis.", ingredients: { beans: 18 } },
@@ -95,6 +96,21 @@ const recipes: Record<string, RecipeStep[]> = {
     { station: "stove", label: "REBUS & MASAK", instruction: "Rebus mi dalam 400 ml air hingga matang, lalu masukkan bumbu ke mangkuk dan tuangkan kuah.", ingredients: { water: 400 } },
     { station: "counter", label: "PLATING", instruction: "Pindahkan mi dan kuah ke mangkuk, lalu siapkan untuk disajikan.", ingredients: {} }
   ]
+};
+
+const toppingOptions: { id: string; label: string; ingredient: IngredientKey; amount: number; price: number }[] = [
+  { id: "egg", label: "Telur", ingredient: "eggs", amount: 50, price: 3000 },
+  { id: "sausage", label: "Sosis", ingredient: "sausage", amount: 40, price: 4000 },
+  { id: "meatballs", label: "Bakso", ingredient: "meatballs", amount: 50, price: 4000 },
+  { id: "cheese", label: "Keju", ingredient: "cheese", amount: 20, price: 3000 }
+];
+const buildOrderSteps = (order: string, toppings: string[] = []): RecipeStep[] => {
+  const base = recipes[order] ?? recipes["Americano"];
+  if (!toppings.length || !order.startsWith("Indomie")) return base;
+  const chosen = toppingOptions.filter(item => toppings.includes(item.id));
+  const ingredients = Object.fromEntries(chosen.map(item => [item.ingredient, item.amount])) as Partial<Record<IngredientKey, number>>;
+  const labels = chosen.map(item => item.label).join(", ");
+  return [...base.slice(0, -1), { station: "counter", label: "SIAPKAN TOPPING", instruction: "Timbang dan siapkan topping: " + labels + ". Tambahkan ke mi sebelum plating.", ingredients }, base[base.length - 1]];
 };
 
 const targetInfo: Record<string, Target> = {
@@ -1145,7 +1161,7 @@ export default function App() {
             {phoneTab === "inventory" && <>
               <span className="hud-label">PERSEDIAAN TOKO</span><h2>Stok bahan</h2>
               <div className="phone-balance"><small>Total jenis bahan</small><strong>12 bahan</strong></div>
-              {(["beans","milk","water","ice","sugarSyrup","flavorSyrup","chocolate","matcha","tea","taro","redVelvet","strawberrySyrup","potatoes","nuggets","indomie","eggs"] as IngredientKey[]).map(key => <div className="phone-stat" key={key}><span>{ingredientNames[key]}</span><b>{inventory[key].toLocaleString("id-ID")}</b></div>)}
+              {(["beans","milk","water","ice","sugarSyrup","flavorSyrup","chocolate","matcha","tea","taro","redVelvet","strawberrySyrup","potatoes","nuggets","indomie","eggs","sausage","meatballs","cheese"] as IngredientKey[]).map(key => <div className="phone-stat" key={key}><span>{ingredientNames[key]}</span><b>{inventory[key].toLocaleString("id-ID")}</b></div>)}
               <p className="report-note">Stok berkurang saat bahan digunakan dalam proses pembuatan minuman.</p>
             </>}
             {phoneTab === "bank" && <>
@@ -1261,7 +1277,7 @@ export default function App() {
         <p>Status: {activeCustomer.status === "queue" ? "Menunggu dilayani" : activeCustomer.status === "preparing" ? "Pesanan sedang dibuat" : "Sedang beraktivitas"}</p>
         {activeCustomer.status === "queue" && <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-accept-order", { detail: activeCustomer.id }));
-          setActiveOrder({ id: activeCustomer.id, name: activeCustomer.name, order: activeCustomer.order, step: 0, steps: recipes[activeCustomer.order] ?? recipes["Americano"], weighed: [] });
+          setActiveOrder({ id: activeCustomer.id, name: activeCustomer.name, order: activeCustomer.order, step: 0, steps: buildOrderSteps(activeCustomer.order), weighed: [], toppings: [] });
           setHint("Pesanan diterima. Selesaikan proses racik sebelum diserahkan.");
           setActiveCustomer(null);
         }}><Hand size={16} /> TERIMA PESANAN</button>}
@@ -1389,7 +1405,8 @@ export default function App() {
         <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>
         {activeOrder.step < activeOrder.steps.length ? <p className="order-instruction">Gunakan: <strong>{activeOrder.steps[activeOrder.step]?.label}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-serve-order", { detail: activeOrder.id }));
-          const sale = menuPrices[activeOrder.order] ?? 15000;
+          const toppingTotal = toppingOptions.filter(item => activeOrder.toppings.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
+           const sale = (menuPrices[activeOrder.order] ?? 15000) + toppingTotal;
           setRevenue((value) => value + sale);
           setMoney((value) => value + sale);
           setServedCount((value) => value + 1);
