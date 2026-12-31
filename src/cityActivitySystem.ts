@@ -61,6 +61,23 @@ function makePedestrian(index: number, idle = false): Pedestrian {
   }
   const shirtHem = new THREE.Mesh(new THREE.TorusGeometry(.205, .018, 5, 16), shirt);
   shirtHem.position.set(0, .94, 0); root.add(shirtHem);
+  // Small garment details help silhouettes read as finished characters at street distance.
+  const pocket = new THREE.Mesh(new THREE.BoxGeometry(.105, .13, .018), shirt);
+  pocket.position.set(.105, 1.2, .215); root.add(pocket);
+  const pocketSeam = new THREE.Mesh(new THREE.BoxGeometry(.11, .012, .022), new THREE.MeshStandardMaterial({ color: "#c5c0b5", roughness: .9 }));
+  pocketSeam.position.set(.105, 1.265, .226); root.add(pocketSeam);
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(.153, .153, .055, 16), new THREE.MeshStandardMaterial({ color: "#302923", roughness: .75 }));
+  belt.position.y = .91; root.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(.075, .06, .025), new THREE.MeshStandardMaterial({ color: "#b7a078", metalness: .55, roughness: .35 }));
+  buckle.position.set(0, .91, .16); root.add(buckle);
+  // Hair silhouette varies between a short cap, side-swept top and tied-back style.
+  if (index % 3 === 1) {
+    const fringe = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 8, 0, Math.PI, 0, Math.PI * .45), hair);
+    fringe.position.set(0, 1.755, .105); fringe.scale.set(1.05, .65, .8); root.add(fringe);
+  } else if (index % 3 === 2) {
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(.105, 10, 8), hair);
+    bun.position.set(0, 1.72, -.16); root.add(bun);
+  }
 
   const legs: THREE.Group[] = [];
   const arms: THREE.Group[] = [];
@@ -70,9 +87,17 @@ function makePedestrian(index: number, idle = false): Pedestrian {
     const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(.085, .34, 3, 7), pants);
     thigh.position.y = -.22;
     leg.add(thigh);
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(.078, 10, 8), pants);
+    knee.position.set(0, -.34, .012);
+    knee.scale.set(.95, .8, .9);
+    leg.add(knee);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.078, .083, .045, 10), pants);
+    cuff.position.y = -.42; leg.add(cuff);
     const foot = new THREE.Mesh(new THREE.BoxGeometry(.13, .09, .24), shoe);
     foot.position.set(0, -.47, .045);
     leg.add(foot);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(.135, .025, .245), new THREE.MeshStandardMaterial({ color: "#111312", roughness: .95 }));
+    sole.position.set(0, -.515, .045); leg.add(sole);
     root.add(leg);
     legs.push(leg);
   }
