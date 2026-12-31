@@ -238,6 +238,10 @@ export default function App() {
   const [cityEventMultiplier, setCityEventMultiplier] = useState(loadedSave?.cityEventMultiplier ?? 1);
   const [weather, setWeather] = useState<"Cerah" | "Mendung" | "Hujan">(loadedSave?.weather ?? "Cerah");
   const [scaleReading, setScaleReading] = useState("");
+  const [latteArtOpen, setLatteArtOpen] = useState(false);
+  const [latteArtPattern, setLatteArtPattern] = useState<"heart" | "tulip" | "rosetta">("heart");
+  const [latteArtStep, setLatteArtStep] = useState(0);
+  const [latteArtFeedback, setLatteArtFeedback] = useState("");
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
   const [isMuted, setIsMuted] = useState(settingsLoaded.isMuted);
@@ -739,7 +743,13 @@ export default function App() {
       rosettaArt.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,0.009,7,false),artInk));
     }
     artVariants.push(heartArt,tulipArt,rosettaArt);
-    artVariants.forEach(pattern => latteArt.add(pattern));
+    artVariants.forEach((pattern, index) => { pattern.visible = index === 0; latteArt.add(pattern); });
+    const selectArtPattern = (event: Event) => {
+      const pattern = (event as CustomEvent<"heart" | "tulip" | "rosetta">).detail;
+      const index = pattern === "heart" ? 0 : pattern === "tulip" ? 1 : 2;
+      artVariants.forEach((variant, variantIndex) => { variant.visible = variantIndex === index; });
+    };
+    window.addEventListener("barista-latte-art-pattern", selectArtPattern);
     latteArt.position.set(-0.2, 1.19, -1.42);
     latteArt.visible = false;
     scene.add(latteArt);
@@ -981,6 +991,7 @@ export default function App() {
       window.removeEventListener("barista-promo-boost", handlePromoBoost);
       window.removeEventListener("barista-reputation-boost", handleReputationBoost);
       window.removeEventListener("barista-city-event-boost", handleCityEventBoost);
+      window.removeEventListener("barista-latte-art-pattern", selectArtPattern);
       window.removeEventListener("barista-city-weather", applyWeather);
       window.removeEventListener("barista-day-cycle", applyDayCycle);
       window.removeEventListener("barista-graphics", handleGraphics);
@@ -1184,6 +1195,41 @@ export default function App() {
         }}><Hand size={16} /> TERIMA PESANAN</button>}
         {activeCustomer.status === "preparing" && <p>Pesanan ini sedang diproses di area barista.</p>}
       </div>}
+
+      {latteArtOpen && <div className="interaction-card latte-art-card">
+        <span className="hud-label">LATTE ART · FINISHING</span>
+        <h2>Buat pola di atas kopi</h2>
+        <p>Pilih pola, lalu lakukan gerakan pitcher sesuai urutan. Setiap gerakan yang benar menambah progres.</p>
+        <div className="latte-patterns">
+          {(["heart", "tulip", "rosetta"] as const).map(pattern => <button className={latteArtPattern === pattern ? "active" : ""} key={pattern} onClick={() => { setLatteArtPattern(pattern); setLatteArtStep(0); setLatteArtFeedback("Pola " + pattern + " dipilih. Mulai dari gerakan pertama."); window.dispatchEvent(new CustomEvent("barista-latte-art-pattern", { detail: pattern })); }}>{pattern === "heart" ? "Heart" : pattern === "tulip" ? "Tulip" : "Rosetta"}</button>)}
+        </div>
+        <div className="latte-art-progress"><span style={{ width: `${latteArtStep / ({ heart: 3, tulip: 4, rosetta: 5 }[latteArtPattern]) * 100}%` }} /></div>
+        <strong>Gerakan {latteArtStep + 1} / {{ heart: 3, tulip: 4, rosetta: 5 }[latteArtPattern]}</strong>
+        <div className="latte-art-controls">
+          {(["KIRI", "TENGAH", "KANAN", "ATAS", "BAWAH"] as const).map(move => <button key={move} onClick={() => {
+            const sequences = { heart: ["KIRI", "KANAN", "TENGAH"], tulip: ["TENGAH", "ATAS", "TENGAH", "BAWAH"], rosetta: ["KIRI", "KANAN", "KIRI", "KANAN", "TENGAH"] } as const;
+            const sequence = sequences[latteArtPattern] as readonly string[];
+            const expected = sequence[latteArtStep];
+            if (move === expected) {
+              const next = latteArtStep + 1;
+              setLatteArtStep(next);
+              setLatteArtFeedback(next >= sequence.length ? "Pola selesai! Latte art berhasil dibuat." : "Gerakan tepat. Lanjutkan.");
+              if (next >= sequence.length) {
+                window.dispatchEvent(new CustomEvent("barista-latte-art-pattern", { detail: latteArtPattern }));
+                window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: "latte-art" }));
+                window.dispatchEvent(new CustomEvent("barista-sound", { detail: "success" }));
+                window.setTimeout(() => setLatteArtOpen(false), 1100);
+              }
+            } else {
+              setLatteArtStep(0);
+              setLatteArtFeedback("Gerakan kurang tepat. Urutan diulang dari awal.");
+              window.dispatchEvent(new CustomEvent("barista-sound", { detail: "error" }));
+            }
+          }}>{move}</button>)}
+        </div>
+        <p className="scale-feedback">{latteArtFeedback}</p>
+        <button className="close-card" onClick={() => setLatteArtOpen(false)}>×</button>
+      </div>}
       {selected?.id === "scale" && <div className="interaction-card scale-card">
         <button className="close-card" onClick={() => setSelected(null)}>×</button>
         <span className="hud-label">TIMBANGAN DIGITAL</span>
@@ -1248,7 +1294,10 @@ export default function App() {
           window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: action }));
           const latteMenu = /latte|cappuccino|flat white|kopi susu/i.test(activeOrder.order);
           if (selected.id === "counter" && action === "finish" && latteMenu) {
-            window.setTimeout(() => window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: "latte-art" })), 1850);
+            setLatteArtPattern("heart");
+            setLatteArtStep(0);
+            setLatteArtFeedback("Pilih pola, lalu ikuti gerakan pitcher di layar.");
+            setLatteArtOpen(true);
           }
           setActiveOrder({ ...activeOrder, step: activeOrder.step + 1 });
           setHint("Tahap " + (activeOrder.step + 1) + " selesai. Lanjutkan ke tahap berikutnya.");
