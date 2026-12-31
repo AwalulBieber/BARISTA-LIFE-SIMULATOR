@@ -776,6 +776,7 @@ export default function App() {
     scene.add(latteArt);
     let stationAnimation = "";
     let stationAnimationLeft = 0;
+    let stationAnimationDuration = 1.8;
     let playerWalkPhase = 0;
     let playerActionPulse = 0;
     const buttonRestY = brewButtons.map(button => button.position.y);
@@ -785,7 +786,8 @@ export default function App() {
     const handleStationAnimation = (event: Event) => {
       stationAnimation = (event as CustomEvent<string>).detail;
       window.dispatchEvent(new CustomEvent("barista-sound", { detail: stationAnimation === "grinder" ? "grinder" : stationAnimation === "espresso" ? "espresso" : stationAnimation === "fry" ? "fry" : "tap" }));
-      stationAnimationLeft = 1.8;
+      stationAnimationDuration = stationAnimation === "fry" ? 3.6 : 1.8;
+      stationAnimationLeft = stationAnimationDuration;
       playerActionPulse = 1;
       grinderRotor.visible = stationAnimation === "grinder";
       fryerBasket.visible = stationAnimation === "fry";
@@ -899,9 +901,9 @@ export default function App() {
       }
       if (stationAnimationLeft > 0) {
         stationAnimationLeft -= delta;
-        playerActionPulse = Math.max(0, stationAnimationLeft / 1.8);
+        playerActionPulse = Math.max(0, stationAnimationLeft / stationAnimationDuration);
         if (stationAnimation === "grinder") grinderRotor.rotation.y += delta * 32;
-        const actionProgress = 1 - stationAnimationLeft / 1.8;
+        const actionProgress = 1 - stationAnimationLeft / stationAnimationDuration;
         const actionTap = Math.sin(Math.min(1, actionProgress * 2) * Math.PI);
         if (stationAnimation === "espresso") {
           brewButtons.forEach((button,index) => { button.position.y = buttonRestY[index] - actionTap * 0.025; });
@@ -1195,7 +1197,7 @@ export default function App() {
         </div>
         <div className="report-profit"><span>Selisih penjualan - belanja bahan</span><strong className={revenue-expenses>=0?"positive":"negative"}>Rp {(revenue-expenses).toLocaleString("id-ID")}</strong></div>
         <span className="hud-label report-subtitle">MENU TERJUAL</span>
-        {Object.keys(menuSales).length ? <div className="report-sales">{Object.entries(menuSales).sort((a,b)=>b[1]-a[1]).map(([name,count])=><div key={name}><span>{name}</span><strong>{count} cup</strong></div>)}</div> : <p>Belum ada pesanan yang diselesaikan.</p>}
+        {Object.keys(menuSales).length ? <div className="report-sales">{Object.entries(menuSales).sort((a,b)=>b[1]-a[1]).map(([name,count])=><div key={name}><span>{name}</span><strong>{count} terjual</strong></div>)}</div> : <p>Belum ada pesanan yang diselesaikan.</p>}
         <p className="report-note">Laporan ini menghitung transaksi dan pembelian sejak sesi permainan dimulai. Biaya utilitas dicatat saat tutup hari; perawatan mesin dapat dibeli di panel operasional.</p>
       </div>}
       {supplierOpen && <div className="interaction-card supplier-card">
@@ -1347,7 +1349,7 @@ export default function App() {
         <button className="close-card" onClick={() => setActiveOrder(null)}>×</button>
         <span className="hud-label">PESANAN AKTIF · {activeOrder.name}</span>
         <h2>{activeOrder.order}</h2>
-        <p>{(activeOrder.steps[activeOrder.step]?.instruction ?? "Minuman siap diserahkan ke pelanggan.")}</p>
+        <p>{(activeOrder.steps[activeOrder.step]?.instruction ?? "Pesanan siap diserahkan ke pelanggan.")}</p>
         <div className="order-progress"><span style={{width: ((activeOrder.step + 1) / (activeOrder.steps.length + 1) * 100) + "%"}} /></div>
         <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>
         {activeOrder.step < activeOrder.steps.length ? <p className="order-instruction">Gunakan: <strong>{activeOrder.steps[activeOrder.step]?.label}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
