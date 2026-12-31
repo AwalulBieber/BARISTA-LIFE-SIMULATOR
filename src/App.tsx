@@ -497,6 +497,7 @@ export default function App() {
     const armGeometry = new THREE.CapsuleGeometry(0.075, 0.32, 4, 8);
     const handGeometry = new THREE.SphereGeometry(0.085, 12, 10);
     const arms: THREE.Mesh[] = [];
+    const hands: THREE.Mesh[] = [];
     for (const side of [-1, 1]) {
       const arm = new THREE.Mesh(armGeometry, sleeveMaterial);
       arm.position.set(side * 0.23, -0.34, -0.62);
@@ -506,6 +507,7 @@ export default function App() {
       const hand = new THREE.Mesh(handGeometry, skinMaterial);
       hand.position.set(side * 0.31, -0.51, -0.68);
       playerView.add(hand);
+      hands.push(hand);
     }
     camera.add(playerView);
     scene.add(camera);
@@ -685,10 +687,13 @@ export default function App() {
     scene.add(tamperTool);
     let stationAnimation = "";
     let stationAnimationLeft = 0;
+    let playerWalkPhase = 0;
+    let playerActionPulse = 0;
     const handleStationAnimation = (event: Event) => {
       stationAnimation = (event as CustomEvent<string>).detail;
       window.dispatchEvent(new CustomEvent("barista-sound", { detail: stationAnimation === "grinder" ? "grinder" : stationAnimation === "espresso" ? "espresso" : "tap" }));
       stationAnimationLeft = 1.8;
+      playerActionPulse = 1;
       grinderRotor.visible = stationAnimation === "grinder";
       machineFlow.visible = stationAnimation === "espresso";
       tamperTool.visible = stationAnimation === "counter";
@@ -796,6 +801,7 @@ export default function App() {
       }
       if (stationAnimationLeft > 0) {
         stationAnimationLeft -= delta;
+        playerActionPulse = Math.max(0, stationAnimationLeft / 1.8);
         if (stationAnimation === "grinder") grinderRotor.rotation.y += delta * 32;
         if (stationAnimation === "counter") tamperTool.position.y = 1.38 + Math.abs(Math.sin((1.8 - stationAnimationLeft) * 13)) * 0.12;
         if (stationAnimationLeft <= 0) {
@@ -808,11 +814,23 @@ export default function App() {
       side = (keys.has("d") ? 1 : 0) - (keys.has("a") ? 1 : 0) + j.x;
       const direction = new THREE.Vector3(side, 0, -forward);
       if (direction.lengthSq() > 0.001) {
+        playerWalkPhase += delta * 9;
         direction.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
         camera.position.addScaledVector(direction, 0.075 * moveSpeedRef.current);
         camera.position.x = THREE.MathUtils.clamp(camera.position.x, -5.2, 5.2);
         camera.position.z = THREE.MathUtils.clamp(camera.position.z, -5.2, 5.2);
       }
+      const moving = direction.lengthSq() > 0.001;
+      const walkSway = moving ? Math.sin(playerWalkPhase) : 0;
+      playerView.position.y = moving ? Math.abs(Math.sin(playerWalkPhase * 2)) * 0.018 : 0;
+      playerView.position.x = moving ? Math.sin(playerWalkPhase) * 0.012 : 0;
+      arms.forEach((arm, index) => {
+        const sideSign = index === 0 ? -1 : 1;
+        const reach = playerActionPulse > 0 ? Math.sin((1 - playerActionPulse) * Math.PI) : 0;
+        arm.rotation.x = walkSway * 0.12 + reach * 0.72;
+        arm.rotation.z = sideSign * (-0.48 + walkSway * 0.08 - reach * 0.12);
+        hands[index].rotation.x = reach * 0.45;
+      });
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
       renderer.render(scene, camera);
@@ -866,6 +884,7 @@ export default function App() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("barista-station-animation", handleStationAnimation);
       window.removeEventListener("barista-target", handleTarget);
       window.removeEventListener("barista-customer", handleCustomer);
       window.removeEventListener("barista-accept-order", handleAcceptOrder);
