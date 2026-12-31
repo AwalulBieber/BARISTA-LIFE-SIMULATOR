@@ -765,6 +765,7 @@ export default function App() {
       const streetLight = new THREE.PointLight("#ffd99b", 0, 8, 1.8);
       streetLight.position.set(x + .85, 3.65, 10.1); scene.add(streetLight); streetLampLights.push(streetLight);
     }
+    applyEnvironment();
     const waypointMarker = new THREE.Group();
     const waypointBeam = new THREE.Mesh(new THREE.CylinderGeometry(.08, .16, 3.2, 10), new THREE.MeshBasicMaterial({ color: "#f0c36a", transparent: true, opacity: .28 }));
     waypointBeam.position.y = 1.65; waypointMarker.add(waypointBeam);
