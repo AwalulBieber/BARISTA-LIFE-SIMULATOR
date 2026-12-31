@@ -1033,27 +1033,27 @@ export default function App() {
     }
 
     // Small tabletop service station: cup stand, straw jar, napkins and condiments.
-    const cupStandBase = addCylinder("table-cup-stand-base", 2.72, 1.045, -1.0, 0.19, 0.19, 0.055, darkMat);
-    const cupStandPole = addCylinder("table-cup-stand-pole", 2.72, 1.18, -1.0, 0.025, 0.025, 0.22, metalMat);
-    const cupStandTop = addCylinder("table-cup-stand-top", 2.72, 1.31, -1.0, 0.17, 0.17, 0.045, metalMat);
+    const cupStandBase = addCylinder("table-cup-stand-base", 2.72, 1.045, 2.45, 0.19, 0.19, 0.055, darkMat);
+    const cupStandPole = addCylinder("table-cup-stand-pole", 2.72, 1.18, 2.45, 0.025, 0.025, 0.22, metalMat);
+    const cupStandTop = addCylinder("table-cup-stand-top", 2.72, 1.31, 2.45, 0.17, 0.17, 0.045, metalMat);
     for (let i = 0; i < 3; i++) {
-      const cup = addCylinder("stacked-paper-cup", 2.72, 1.37 + i * 0.075, -1.0, 0.105, 0.12, 0.075, mat("#f0eee5"));
+      const cup = addCylinder("stacked-paper-cup", 2.72, 1.37 + i * 0.075, 2.45, 0.105, 0.12, 0.075, mat("#f0eee5"));
       cup.rotation.x = Math.PI;
     }
-    addCylinder("straw-holder", 3.62, 1.13, -1.28, 0.12, 0.14, 0.22, mat("#b8aa8d"));
+    addCylinder("straw-holder", 3.62, 1.13, 2.17, 0.12, 0.14, 0.22, mat("#b8aa8d"));
     for (let i = 0; i < 5; i++) {
-      const straw = addCylinder("table-straw", 3.55 + (i % 3) * 0.055, 1.31, -1.34 + Math.floor(i / 3) * 0.055, 0.009, 0.009, 0.34, mat(i % 2 ? "#d8bd91" : "#eee9dd"));
+      const straw = addCylinder("table-straw", 3.55 + (i % 3) * 0.055, 1.31, 2.11 + Math.floor(i / 3) * 0.055, 0.009, 0.009, 0.34, mat(i % 2 ? "#d8bd91" : "#eee9dd"));
       straw.rotation.z = (i - 2) * 0.07;
     }
-    addRounded("napkin-holder-base", 3.58, 1.055, -0.72, 0.28, 0.07, 0.22, 0.035, darkMat);
-    addRounded("napkin-stack", 3.58, 1.115, -0.72, 0.23, 0.055, 0.17, 0.025, mat("#f2eee4"));
-    addRounded("napkin-holder-arch", 3.58, 1.19, -0.72, 0.25, 0.12, 0.035, 0.015, metalMat);
-    addCylinder("sugar-jar", 2.92, 1.14, -0.55, 0.09, 0.09, 0.2, mat("#d7d0bd"));
-    addCylinder("sugar-jar-lid", 2.92, 1.25, -0.55, 0.095, 0.095, 0.035, metalMat);
+    addRounded("napkin-holder-base", 2.58, 1.055, 2.18, 0.28, 0.07, 0.22, 0.035, darkMat);
+    addRounded("napkin-stack", 2.58, 1.115, 2.18, 0.23, 0.055, 0.17, 0.025, mat("#f2eee4"));
+    addRounded("napkin-holder-arch", 2.58, 1.19, 2.18, 0.25, 0.12, 0.035, 0.015, metalMat);
+    addCylinder("sugar-jar", 2.72, 1.14, 2.78, 0.09, 0.09, 0.2, mat("#d7d0bd"));
+    addCylinder("sugar-jar-lid", 2.72, 1.25, 2.78, 0.095, 0.095, 0.035, metalMat);
     // AWALLSYIRUP tabletop bottle stand with three labeled syrup flavors.
-    addRounded("awallsyirup-stand-base", 3.2, 1.055, -0.57, 0.58, 0.07, 0.27, 0.025, darkMat);
-    addRounded("awallsyirup-stand-back-rail", 3.2, 1.2, -0.685, 0.58, 0.29, 0.035, 0.012, darkMat);
-    addRounded("awallsyirup-stand-front-rail", 3.2, 1.12, -0.425, 0.58, 0.13, 0.035, 0.012, metalMat);
+    addRounded("awallsyirup-stand-base", 3.2, 1.055, 2.78, 0.58, 0.07, 0.27, 0.025, darkMat);
+    addRounded("awallsyirup-stand-back-rail", 3.2, 1.2, 2.665, 0.58, 0.29, 0.035, 0.012, darkMat);
+    addRounded("awallsyirup-stand-front-rail", 3.2, 1.12, 2.925, 0.58, 0.13, 0.035, 0.012, metalMat);
     const syrupFlavors = [
       { name: "VANILLA", color: "#d6ad62" },
       { name: "CARAMEL", color: "#98532d" },
@@ -1061,8 +1061,8 @@ export default function App() {
     ];
     syrupFlavors.forEach((flavor, index) => {
       const x = 3.02 + index * 0.18;
-      addCylinder("awallsyirup-bottle", x, 1.19, -0.56, 0.065, 0.075, 0.19, mat(flavor.color));
-      addCylinder("awallsyirup-bottle-neck", x, 1.305, -0.56, 0.035, 0.04, 0.045, mat(flavor.color));
+      addCylinder("awallsyirup-bottle", x, 1.19, 2.78, 0.065, 0.075, 0.19, mat(flavor.color));
+      addCylinder("awallsyirup-bottle-neck", x, 1.305, 2.78, 0.035, 0.04, 0.045, mat(flavor.color));
       addCylinder("awallsyirup-cap", x, 1.345, -0.56, 0.039, 0.039, 0.035, darkMat);
 
       const labelCanvas = document.createElement("canvas");
