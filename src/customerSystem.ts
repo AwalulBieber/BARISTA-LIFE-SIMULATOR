@@ -129,7 +129,7 @@ export function createCustomerSystem(scene: THREE.Scene) {
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
         spawn();
-        spawnTimer = 9 + Math.random() * 8;
+        spawnTimer = (9 + Math.random() * 8) / spawnMultiplier;
       }
     }
     for (let i = customers.length - 1; i >= 0; i--) {
@@ -189,7 +189,7 @@ export function createCustomerSystem(scene: THREE.Scene) {
 
   return {
     update,
-    setOpen(value: boolean) {
+    setSpawnMultiplier(value: number) {\n      spawnMultiplier = Math.max(1, Math.min(2.5, value));\n      spawnTimer = Math.min(spawnTimer, 2);\n    },\n    setOpen(value: boolean) {
       shopOpen = value;
       if (value) spawnTimer = Math.min(spawnTimer, 2);
     },
