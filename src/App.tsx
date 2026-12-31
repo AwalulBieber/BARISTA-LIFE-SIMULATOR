@@ -6,6 +6,7 @@ import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, V
 
 type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
+type ActiveOrder = { id: number; name: string; order: string; step: number };
 
 const targetInfo: Record<string, Target> = {
   counter: { id: "counter", label: "Meja barista", hint: "Area kerja barista. Peralatan kopi akan ditempatkan di sini." },
@@ -20,6 +21,7 @@ export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<Target | null>(null);
   const [activeCustomer, setActiveCustomer] = useState<CustomerInfo | null>(null);
+  const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
   const [isMuted, setIsMuted] = useState(false);
@@ -297,9 +299,11 @@ export default function App() {
       setActiveCustomer((e as CustomEvent<CustomerInfo>).detail);
     };
     const handleAcceptOrder = (e: Event) => customerSystem.acceptOrder((e as CustomEvent<number>).detail);
+    const handleServeOrder = (e: Event) => customerSystem.serveOrder((e as CustomEvent<number>).detail);
     window.addEventListener("barista-target", handleTarget);
     window.addEventListener("barista-customer", handleCustomer);
     window.addEventListener("barista-accept-order", handleAcceptOrder);
+    window.addEventListener("barista-serve-order", handleServeOrder);
 
     return () => {
       cancelAnimationFrame(frame);
@@ -310,6 +314,7 @@ export default function App() {
       window.removeEventListener("barista-target", handleTarget);
       window.removeEventListener("barista-customer", handleCustomer);
       window.removeEventListener("barista-accept-order", handleAcceptOrder);
+      window.removeEventListener("barista-serve-order", handleServeOrder);
       renderer.domElement.removeEventListener("click", onCanvasClick);
       renderer.domElement.removeEventListener("touchstart", onTouchStart);
       renderer.domElement.removeEventListener("touchmove", onTouchMove);
@@ -360,12 +365,14 @@ export default function App() {
         <span className="hud-label">PELANGGAN</span>
         <h2>{activeCustomer.name}</h2>
         <p>Pesanan: <strong>{activeCustomer.order}</strong></p>
-        <p>Status: {activeCustomer.status === "queue" ? "Menunggu dilayani" : "Sedang beraktivitas"}</p>
+        <p>Status: {activeCustomer.status === "queue" ? "Menunggu dilayani" : activeCustomer.status === "preparing" ? "Pesanan sedang dibuat" : "Sedang beraktivitas"}</p>
         {activeCustomer.status === "queue" && <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-accept-order", { detail: activeCustomer.id }));
-          setHint("Pesanan pelanggan diterima. Pelanggan menuju meja.");
+          setActiveOrder({ id: activeCustomer.id, name: activeCustomer.name, order: activeCustomer.order, step: 0 });
+          setHint("Pesanan diterima. Selesaikan proses racik sebelum diserahkan.");
           setActiveCustomer(null);
         }}><Hand size={16} /> TERIMA PESANAN</button>}
+        {activeCustomer.status === "preparing" && <p>Pesanan ini sedang diproses di area barista.</p>}
       </div>}
       {selected && <div className="interaction-card">
         <button className="close-card" onClick={() => setSelected(null)}>×</button>
@@ -374,6 +381,19 @@ export default function App() {
         <p>{selected.hint}</p>
         {selected.id === "door" && <button className="action-button" onClick={() => setHint("Pintu siap dikembangkan dengan animasi buka/tutup.")}><DoorOpen size={16} /> INTERAKSI PINTU</button>}
         {(selected.id === "espresso" || selected.id === "grinder") && <button className="action-button" onClick={() => setHint(selected.id === "espresso" ? "Mesin espresso dipilih. Sistem brewing akan hadir pada tahap berikutnya." : "Grinder dipilih. Sistem penggilingan akan hadir pada tahap berikutnya.")}><Hand size={16} /> GUNAKAN PERALATAN</button>}
+      </div>}
+      {activeOrder && <div className="interaction-card order-card">
+        <button className="close-card" onClick={() => setActiveOrder(null)}>×</button>
+        <span className="hud-label">PESANAN AKTIF · {activeOrder.name}</span>
+        <h2>{activeOrder.order}</h2>
+        <p>{["Siapkan portafilter dan giling biji kopi.","Ratakan bubuk kopi lalu lakukan tamping.","Pasang portafilter dan jalankan ekstraksi espresso.","Lengkapi minuman sesuai pesanan.","Minuman siap diserahkan ke pelanggan."][activeOrder.step]}</p>
+        <div className="order-progress"><span style={{width: ((activeOrder.step + 1) / 5 * 100) + "%"}} /></div>
+        <p className="order-step">LANGKAH {activeOrder.step + 1} / 5</p>
+        {activeOrder.step < 4 ? <button className="action-button" onClick={() => setActiveOrder({...activeOrder, step: activeOrder.step + 1})}><Hand size={16} /> {["MULAI GRINDING","LAKUKAN TAMPING","EKSTRAKSI ESPRESSO","SELESAIKAN RACIKAN"][activeOrder.step]}</button> : <button className="action-button" onClick={() => {
+          window.dispatchEvent(new CustomEvent("barista-serve-order", { detail: activeOrder.id }));
+          setHint("Pesanan diserahkan. Pelanggan menuju meja.");
+          setActiveOrder(null);
+        }}><Coffee size={16} /> SERAHKAN PESANAN</button>}
       </div>}
       <div className="build-tag"><Settings2 size={13} /> BUILD 0.1.0 · INTERACTION TEST</div>
     </main>
