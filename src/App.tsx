@@ -1760,12 +1760,15 @@ export default function App() {
     else if (document.pointerLockElement) document.exitPointerLock();
   };
 
+  const joystickPointerId = useRef<number | null>(null);
   const setStick = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const dx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
-    const dy = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
-    const length = Math.max(1, Math.hypot(dx, dy));
-    setJoystick({ x: Math.max(-1, Math.min(1, dx / length)), y: Math.max(-1, Math.min(1, dy / length)) });
+    const radius = Math.max(1, Math.min(rect.width, rect.height) * 0.5);
+    const dx = (e.clientX - (rect.left + rect.width / 2)) / radius;
+    const dy = (e.clientY - (rect.top + rect.height / 2)) / radius;
+    const length = Math.hypot(dx, dy);
+    const scale = length > 1 ? 1 / length : 1;
+    setJoystick({ x: dx * scale, y: dy * scale });
   };
 
   return (
@@ -1781,10 +1784,8 @@ export default function App() {
       
       
       {showInteractionHints && <div className="bottom-hint"><MousePointer2 size={15} /><span>{selected ? selected.label : hint}</span><kbd>CLICK / TAP</kbd></div>}
-      {showInteractionHints && }
-
       <div className="mobile-controls">
-        <div className="joystick-zone" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setStick(e); }} onPointerMove={(e) => { if (e.buttons) setStick(e); }} onPointerUp={() => setJoystick({ x: 0, y: 0 })} onPointerCancel={() => setJoystick({ x: 0, y: 0 })}>
+        <div className="joystick-zone" onPointerDown={(e) => { e.preventDefault(); joystickPointerId.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); setStick(e); }} onPointerMove={(e) => { if (joystickPointerId.current === e.pointerId) { e.preventDefault(); setStick(e); } }} onPointerUp={(e) => { if (joystickPointerId.current === e.pointerId) { joystickPointerId.current = null; setJoystick({ x: 0, y: 0 }); } }} onPointerCancel={(e) => { if (joystickPointerId.current === e.pointerId) { joystickPointerId.current = null; setJoystick({ x: 0, y: 0 }); } }} onLostPointerCapture={() => { joystickPointerId.current = null; setJoystick({ x: 0, y: 0 }); }}>
           <div className="joystick-base"><div className="joystick-knob" style={{ transform: `translate(${joystick.x * 22}px, ${joystick.y * 22}px)` }} /></div>
         </div>
         <button className="look-button" onClick={startLook}><RotateCcw size={17} /> {freeLook ? "SELESAI" : "KAMERA"}</button>
