@@ -9,6 +9,15 @@ type CustomerInfo = { id: number; name: string; order: string; status: string };
 type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup";
 type RecipeStep = { station: "grinder" | "counter" | "espresso"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
 type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[]; weighed: string[] };
+type SupplierItem = { key: IngredientKey; pack: number; price: number };
+const supplierItems: SupplierItem[] = [
+  { key: "beans", pack: 1000, price: 145000 }, { key: "milk", pack: 1000, price: 22000 },
+  { key: "water", pack: 5000, price: 9000 }, { key: "ice", pack: 1000, price: 6000 },
+  { key: "sugarSyrup", pack: 500, price: 18000 }, { key: "flavorSyrup", pack: 500, price: 35000 },
+  { key: "chocolate", pack: 250, price: 28000 }, { key: "matcha", pack: 100, price: 42000 },
+  { key: "tea", pack: 100, price: 16000 }, { key: "taro", pack: 250, price: 25000 },
+  { key: "redVelvet", pack: 250, price: 27000 }, { key: "strawberrySyrup", pack: 500, price: 32000 }
+];
 const ingredientNames: Record<IngredientKey, string> = {
   beans: "Biji kopi (g)", milk: "Susu (ml)", water: "Air (ml)", ice: "Es batu (g)",
   sugarSyrup: "Gula cair (ml)", flavorSyrup: "Sirup rasa (ml)", chocolate: "Bubuk cokelat (g)",
@@ -75,6 +84,9 @@ export default function App() {
   const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
   const [inventory, setInventory] = useState<Record<IngredientKey, number>>(initialInventory);
   const [stockNotice, setStockNotice] = useState("");
+  const [money, setMoney] = useState(50000000);
+  const [supplierOpen, setSupplierOpen] = useState(false);
+  const [supplierMessage, setSupplierMessage] = useState("");
   const [scaleReading, setScaleReading] = useState("");
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
@@ -438,7 +450,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span></div></div>
         <div className="top-status"><span className="live-dot" /> RUKO BARU <i /> DAY 01</div>
-        <button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>
+        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="supplier-button" onClick={() => setSupplierOpen(true)}>SUPPLIER</button><button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div>
       </header>
       <div className="crosshair" />
       <div className="left-hud"><span className="hud-label">LOKASI</span><strong>RUKO KOSONG</strong><span className="hud-sub">Persiapan coffee shop</span></div>
@@ -453,6 +465,23 @@ export default function App() {
         <button className="look-button" onClick={startLook}><RotateCcw size={17} /> {freeLook ? "SELESAI" : "KAMERA"}</button>
       </div>
 
+      {supplierOpen && <div className="interaction-card supplier-card">
+        <button className="close-card" onClick={() => setSupplierOpen(false)}>×</button>
+        <span className="hud-label">SUPPLIER · TOKO BAHAN</span>
+        <h2>Belanja bahan baku</h2>
+        <p>Saldo usaha: <strong>Rp {money.toLocaleString("id-ID")}</strong>. Pilih kemasan untuk menambah stok.</p>
+        <div className="supplier-list">
+          {supplierItems.map((item) => <div className="supplier-row" key={item.key}>
+            <div><strong>{ingredientNames[item.key]}</strong><small>{item.pack} {item.key === "milk" || item.key === "water" || item.key.toLowerCase().includes("syrup") ? "ml" : "g"} / pack</small></div>
+            <div className="supplier-buy"><b>Rp {item.price.toLocaleString("id-ID")}</b><button disabled={money < item.price} onClick={() => {
+              setMoney((value) => value - item.price);
+              setInventory((prev) => ({ ...prev, [item.key]: prev[item.key] + item.pack }));
+              setSupplierMessage(item.key + " berhasil dibeli. Stok bertambah.");
+            }}>BELI</button></div>
+          </div>)}
+        </div>
+        {supplierMessage && <p className="scale-feedback">{supplierMessage}</p>}
+      </div>}
       {activeCustomer && <div className="interaction-card">
         <button className="close-card" onClick={() => setActiveCustomer(null)}>×</button>
         <span className="hud-label">PELANGGAN</span>
