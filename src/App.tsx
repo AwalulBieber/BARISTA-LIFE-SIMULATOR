@@ -780,7 +780,7 @@ export default function App() {
       if (point) waypointMarker.position.set(point.x, 0, point.z);
     };
     window.addEventListener("barista-city-waypoint", handleCityWaypoint);
-    const trafficVehicles: { group: THREE.Group; speed: number; origin: number; range: number }[] = [];
+    const trafficVehicles: { group: THREE.Group; speed: number; origin: number; range: number; wheels: THREE.Mesh[]; headlights: THREE.MeshStandardMaterial[]; taillights: THREE.MeshStandardMaterial[] }[] = [];
     const makeTrafficVehicle = (x: number, z: number, color: string, speed: number, scale = 1) => {
       const group = new THREE.Group();
       const bodyMat = mat(color, .42, .12);
@@ -789,12 +789,25 @@ export default function App() {
       body.position.y = .68; group.add(body);
       const cabin = new THREE.Mesh(new RoundedBoxGeometry(1.15, .52, .94, 4, .1), windowMat);
       cabin.position.set(-.12, 1.22, 0); group.add(cabin);
+      const wheels: THREE.Mesh[] = [];
       for (const wx of [-.68, .68]) for (const wz of [-.53, .53]) {
         const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .13, 12), mat("#202321"));
-        wheel.rotation.z = Math.PI / 2; wheel.position.set(wx, .34, wz); group.add(wheel);
+        wheel.rotation.z = Math.PI / 2; wheel.position.set(wx, .34, wz); group.add(wheel); wheels.push(wheel);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(.095, .095, .142, 12), mat("#aeb5b1", .3, .65));
+        hub.rotation.z = Math.PI / 2; hub.position.copy(wheel.position); group.add(hub);
+      }
+      const headlights: THREE.MeshStandardMaterial[] = [];
+      const taillights: THREE.MeshStandardMaterial[] = [];
+      for (const side of [-1, 1]) {
+        const headMat = new THREE.MeshStandardMaterial({ color: "#fff0c2", emissive: "#ffe2a0", emissiveIntensity: .12, roughness: .3 });
+        const head = new THREE.Mesh(new THREE.BoxGeometry(.055, .13, .22), headMat);
+        head.position.set(1.085, .78, side * .34); group.add(head); headlights.push(headMat);
+        const tailMat = new THREE.MeshStandardMaterial({ color: "#8e3028", emissive: "#d9362b", emissiveIntensity: .28, roughness: .4 });
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(.055, .12, .2), tailMat);
+        tail.position.set(-1.085, .78, side * .34); group.add(tail); taillights.push(tailMat);
       }
       group.scale.setScalar(scale); group.position.set(x, 0, z); scene.add(group);
-      trafficVehicles.push({ group, speed, origin: x, range: 26 });
+      trafficVehicles.push({ group, speed, origin: x, range: 26, wheels, headlights, taillights });
     };
     makeTrafficVehicle(-17, 14.2, "#e8e5dc", 2.6, .9);
     makeTrafficVehicle(9, 18.1, "#a94f3e", -2.1, .82);
@@ -1270,6 +1283,12 @@ export default function App() {
         vehicle.group.position.x += vehicle.speed * delta;
         if (vehicle.group.position.x > vehicle.origin + vehicle.range) vehicle.group.position.x = vehicle.origin - vehicle.range;
         if (vehicle.group.position.x < vehicle.origin - vehicle.range) vehicle.group.position.x = vehicle.origin + vehicle.range;
+        vehicle.wheels.forEach(wheel => { wheel.rotation.x += vehicle.speed * delta / 0.27; });
+        const hour = currentGameMinute / 60;
+        const nightDriving = hour < 6 || hour >= 18;
+        const lowLight = nightDriving || (hour >= 6 && hour < 8) || (hour >= 16 && hour < 18);
+        vehicle.headlights.forEach(material => { material.emissiveIntensity = nightDriving ? 1.7 : lowLight ? .65 : .12; });
+        vehicle.taillights.forEach(material => { material.emissiveIntensity = nightDriving ? .85 : .28; });
       });
       if (rainyWeather) {
         const positions = rainGeometry.attributes.position as THREE.BufferAttribute;
