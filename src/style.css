@@ -413,3 +413,27 @@ button{font:inherit}
 .decoration-row button{flex:0 0 auto;min-width:75px;padding:9px 10px;border:1px solid #d8bd91;border-radius:7px;background:#d8bd91;color:#22271f;font-size:9px;font-weight:800}
 .decoration-row button:disabled{border-color:#ffffff20;background:#ffffff0b;color:#a5aa9f}
 @media(max-width:700px){.decoration-card{max-height:60vh}.decoration-row{padding:9px}.decoration-copy strong{font-size:10px}.decoration-row button{min-width:65px;padding:8px}}
+
+/* Stage 7 — live city map and 3D waypoint navigation */
+.city-map-status,.city-waypoint-status{display:grid;gap:4px;margin:10px 0;padding:10px 11px;border:1px solid #d8bd9140;border-radius:10px;background:#d8bd910d}
+.city-map-status>span,.city-waypoint-status>span{font-size:8px;letter-spacing:1.2px;color:#c6ad85;font-weight:800}
+.city-map-status strong,.city-waypoint-status strong{font-size:12px;color:#f1e6d2}
+.city-map-status small,.city-waypoint-status small{font-size:9px;color:#aeb6aa}
+.city-live-map{position:relative;overflow:hidden}
+.player-live-pin{z-index:4;color:#f4e1a9!important;text-shadow:0 0 9px #f4c86a;transform:translate(-50%,-50%);animation:city-player-pulse 1.4s infinite}
+.player-live-pin small,.waypoint-live-pin small{white-space:nowrap}
+.waypoint-live-pin{z-index:5;color:#e8b95e!important;transform:translate(-50%,-50%);text-shadow:0 0 8px #e8b95e}
+@keyframes city-player-pulse{0%,100%{filter:drop-shadow(0 0 2px #f4c86a)}50%{filter:drop-shadow(0 0 9px #f4c86a)}}
+.city-waypoint-status{grid-template-columns:1fr auto;align-items:center}
+.city-waypoint-status>span,.city-waypoint-status>strong,.city-waypoint-status>small{grid-column:1}
+.city-waypoint-status button{grid-column:2;grid-row:1 / span 3;padding:8px;border:1px solid #d8bd9155;border-radius:7px;background:#d8bd9115;color:#e8d6b6;font-size:8px;font-weight:800}
+.city-destination-list{display:grid;gap:6px;margin-top:12px}
+.city-destination-list>strong{font-size:8px;letter-spacing:1.2px;color:#c6ad85;margin-bottom:2px}
+.city-destination-list>button{display:flex;align-items:center;gap:9px;width:100%;padding:9px;border:1px solid #ffffff17;border-radius:9px;background:#ffffff08;color:#ece9df;text-align:left}
+.city-destination-list>button.active{border-color:#d8bd91;background:#d8bd9118}
+.city-destination-list>button>span:first-child{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#ffffff0d;font-size:15px}
+.city-destination-list>button>span:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}
+.city-destination-list b{font-size:10px}
+.city-destination-list small{font-size:8px;color:#aab2a6}
+.city-destination-list em{font-size:9px;color:#d8bd91;font-style:normal;white-space:nowrap}
+@media(max-width:700px){.city-destination-list>button{padding:8px}.city-map-status,.city-waypoint-status{padding:8px}.city-destination-list b{font-size:9px}}
