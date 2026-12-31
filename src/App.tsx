@@ -1478,7 +1478,8 @@ export default function App() {
             <p className="scale-feedback">{accurate ? "Berat sudah sesuai resep (toleransi ±0,5). Catat takaran untuk mengunci bahan." : "Tambahkan atau kurangi bahan sampai angka timbangan sama dengan target."}</p>
             {inventory[key] < amount && <p className="scale-feedback scale-error">Stok tidak cukup. Tersedia {inventory[key]} saja, sedangkan resep membutuhkan {amount}.</p>}
             <button className="action-button" disabled={!accurate || inventory[key] < amount} onClick={() => {
-              const deviation = Math.abs(reading - amount);\n              const stepQuality = Math.max(70, Math.round(100 - deviation * 40));\n              setActiveOrder({ ...activeOrder, weighed: [...activeOrder.weighed, activeOrder.step + ":" + key], qualityScore: Math.min(activeOrder.qualityScore, stepQuality) });
+              const deviation = Math.abs(reading - amount);
+              const stepQuality = Math.max(70, Math.round(100 - deviation * 40));\n              setActiveOrder({ ...activeOrder, weighed: [...activeOrder.weighed, activeOrder.step + ":" + key], qualityScore: Math.min(activeOrder.qualityScore, stepQuality) });
               setScaleReading("");
               setHint("Takaran " + ingredientNames[key] + " berhasil ditimbang dan dicatat.");
             }}>KUNCI HASIL TIMBANG</button>
@@ -1544,7 +1545,8 @@ export default function App() {
         {activeOrder.step === 0 && (activeOrder.order.startsWith("Indomie") || activeOrder.order === "Roti Bakar") && <div className="topping-picker"><strong>TOPPING OPSIONAL</strong><div className="topping-options">{(activeOrder.order === "Roti Bakar" ? toastToppingOptions : toppingOptions).map(item => <button key={item.id} className={activeOrder.toppings.includes(item.id) ? "selected" : ""} onClick={() => { const next = activeOrder.toppings.includes(item.id) ? activeOrder.toppings.filter(id => id !== item.id) : [...activeOrder.toppings, item.id]; setActiveOrder({ ...activeOrder, toppings: next, steps: buildOrderSteps(activeOrder.order, next), weighed: [] }); }}>{item.label} · +Rp{item.price.toLocaleString("id-ID")}</button>)}</div><small>Pilih topping sebelum mulai memasak. Semua topping wajib ditimbang.</small></div>}
         <p>{(activeOrder.steps[activeOrder.step]?.instruction ?? "Pesanan siap diserahkan ke pelanggan.")}</p>
         <div className="order-progress"><span style={{width: ((activeOrder.step + 1) / (activeOrder.steps.length + 1) * 100) + "%"}} /></div>
-        <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>\n        <div className="order-quality"><span>KUALITAS TAKARAN</span><strong>{activeOrder.qualityScore}%</strong><i><b style={{ width: activeOrder.qualityScore + "%" }} /></i></div>
+        <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>
+        <div className="order-quality"><span>KUALITAS TAKARAN</span><strong>{activeOrder.qualityScore}%</strong><i><b style={{ width: activeOrder.qualityScore + "%" }} /></i></div>
         {activeOrder.step < activeOrder.steps.length ? <p className="order-instruction">Gunakan: <strong>{activeOrder.steps[activeOrder.step]?.label}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-serve-order", { detail: activeOrder.id }));
           const toppingTotal = [...toppingOptions, ...toastToppingOptions].filter(item => activeOrder.toppings.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
