@@ -741,6 +741,22 @@ export default function App() {
     for (let x = -24; x <= 24; x += 6) {
       addBox("road-lane-marking", x, -0.095, 16.2, 3.2, 0.018, 0.13, laneMat);
     }
+    // Raised curbs, tiled pedestrian paths, drainage and a marked crossing.
+    const curbMat = mat("#777970");
+    const tileJointMat = mat("#aaa79c");
+    addBox("front-curb", 0, -0.035, 10.28, 54, 0.22, 0.22, curbMat);
+    addBox("far-curb", 0, -0.025, 21.95, 54, 0.24, 0.24, curbMat);
+    for (let x = -25; x <= 25; x += 2.5) {
+      addBox("front-sidewalk-joint", x, -0.052, 8.45, 0.025, 0.012, 3.35, tileJointMat);
+      addBox("far-sidewalk-joint", x, -0.025, 24.9, 0.025, 0.012, 5.7, tileJointMat);
+    }
+    for (let z = 12.4; z <= 20.1; z += 1.15) {
+      addBox("zebra-crossing-stripe", 0, -0.088, z, 3.8, 0.025, 0.52, laneMat);
+    }
+    addBox("road-drain-channel", 0, -0.083, 10.62, 54, 0.035, 0.16, mat("#414744"));
+    for (let x = -24; x <= 24; x += 1.2) {
+      addBox("drain-grate-slot", x, -0.061, 10.62, 0.045, 0.012, 0.2, mat("#969a91", .35, .55));
+    }
     const makeShopHouse = (x: number, z: number, width: number, height: number, wallColor: string, sign: string) => {
       const facade = mat(wallColor);
       const trim = mat("#303530");
@@ -748,8 +764,16 @@ export default function App() {
       addBox("neighbor-shophouse", x, height / 2, z, width, height, 5.2, facade);
       addBox("neighbor-roof", x, height + .12, z, width + .35, .24, 5.55, trim);
       addBox("neighbor-shop-sign", x, height - 1.05, z + 2.66, width * .82, .62, .12, trim);
+      addBox("neighbor-sign-awning", x, height - 1.43, z + 2.72, width * .88, .12, .48, mat("#6c5544"));
       addBox("neighbor-window", x - width * .22, 1.65, z + 2.68, width * .32, 2.2, .08, glass);
+      addBox("neighbor-window-left-frame", x - width * .39, 1.65, z + 2.75, .09, 2.35, .12, trim);
+      addBox("neighbor-window-right-frame", x - width * .05, 1.65, z + 2.75, .09, 2.35, .12, trim);
+      addBox("neighbor-window-crossbar", x - width * .22, 1.65, z + 2.76, width * .34, .075, .13, trim);
       addBox("neighbor-door", x + width * .22, 1.35, z + 2.7, .95, 2.7, .1, mat("#76543a"));
+      addBox("neighbor-door-glass", x + width * .22, 1.68, z + 2.765, .58, 1.55, .035, glass);
+      addBox("neighbor-door-handle", x + width * .22 - .32, 1.25, z + 2.81, .045, .28, .045, mat("#d2b77b", .35, .65));
+      addBox("neighbor-plinth", x, .16, z + 2.64, width + .08, .22, .18, trim);
+      addBox("neighbor-roof-edge", x, height + .28, z + 2.55, width + .45, .12, .28, mat("#555950"));
       const signCanvas = document.createElement("canvas");
       signCanvas.width = 512; signCanvas.height = 128;
       const signContext = signCanvas.getContext("2d");
