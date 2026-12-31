@@ -1085,6 +1085,25 @@ export default function App() {
     addRounded("cash-drawer-handle", 1.0, .59, -1.407, .25, .035, .018, .009, metalMat, "counter");
     addRounded("cash-drawer-lock", 1.42, .59, -1.405, .045, .045, .018, .012, metalMat, "counter");
     addRounded("cash-drawer-indicator", .58, .59, -1.405, .055, .025, .012, .006, mat("#b58c4d"), "counter");
+    // Small cashier accessories: change tray, banknotes, coins, scanner and spare receipt roll.
+    addRounded("cash-change-tray", -1.05, 1.225, -2.12, .52, .045, .34, .035, mat("#565e59"), "counter");
+    addRounded("change-tray-inner", -1.05, 1.251, -2.12, .43, .012, .25, .02, mat("#252b28"), "counter");
+    for (let i=0;i<3;i++) {
+      addCylinder("cashier-change-coin", -.91+i*.12, 1.27, -2.12, .038, .038, .012, mat(i===1?"#b8b9ad":"#b18b54", .32, .65), "counter");
+    }
+    addRounded("cashier-banknote-one", -1.12, 1.268, -2.16, .19, .012, .09, .008, mat("#78977e"), "counter");
+    addRounded("cashier-banknote-two", -1.12, 1.282, -2.06, .19, .012, .09, .008, mat("#b4a276"), "counter");
+    addRounded("barcode-scanner-base", 1.82, 1.22, -2.16, .28, .045, .22, .025, darkMat, "counter");
+    addRounded("barcode-scanner-head", 1.82, 1.34, -2.16, .13, .22, .16, .035, mat("#303936"), "counter");
+    addRounded("barcode-scanner-window", 1.82, 1.36, -2.073, .075, .09, .012, .012, mat("#8a4f49", .22), "counter");
+    addCylinder("spare-receipt-roll", -.48, 1.34, -2.35, .085, .085, .11, mat("#f3f0e6"), "counter");
+    addCylinder("receipt-roll-core", -.48, 1.34, -2.35, .027, .027, .115, mat("#b6afa1"), "counter");
+    addRounded("cashier-pen", -.68, 1.28, -1.98, .025, .025, .24, .01, mat("#252b2a"), "counter");
+    addRounded("cashier-pen-tip", -.68, 1.28, -1.85, .025, .025, .035, .008, metalMat, "counter");
+    addRounded("cashier-order-bell-base", 1.85, 1.22, -1.78, .16, .035, .16, .025, metalMat, "counter");
+    addCylinder("cashier-order-bell-dome", 1.85, 1.285, -1.78, .075, .075, .085, mat("#b7b9b0", .28, .7), "counter");
+    addCylinder("cashier-order-bell-button", 1.85, 1.34, -1.78, .025, .025, .025, darkMat, "counter");
+
 
 
     // Compact barista prep extension and stainless wash station.
