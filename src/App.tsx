@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { createCustomerSystem } from "./customerSystem";
+import { createCityActivitySystem } from "./cityActivitySystem";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, VolumeX, Smartphone, Wallet, CalendarDays, MapPin, MessageSquare, Instagram, Store, Trophy, Award } from "lucide-react";
 
@@ -1224,6 +1225,7 @@ export default function App() {
     window.addEventListener("barista-station-animation", handleStationAnimation);
 
     const customerSystem = createCustomerSystem(scene);
+    const cityActivitySystem = createCityActivitySystem(scene);
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -1352,6 +1354,7 @@ export default function App() {
       const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
       previousTime = time;
       customerSystem.update(delta);
+      cityActivitySystem.update(delta, time);
       if (waypointMarker.visible) {
         waypointOrb.position.y = 3.25 + Math.sin(time * .004) * .22;
         waypointRing.rotation.z += delta * .8;
@@ -1622,6 +1625,7 @@ export default function App() {
       decorationGroups.forEach(group => { scene.remove(group); group.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); }); });
       rainGeometry.dispose(); rainMaterial.dispose();
       customerSystem.dispose();
+      cityActivitySystem.dispose();
       renderer.dispose();
       mount.removeChild(renderer.domElement);
     };
