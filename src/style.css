@@ -187,3 +187,11 @@ button{font:inherit}
 .quick-menu button{display:block;width:100%;padding:11px 12px;border:0;border-radius:7px;background:transparent;color:#f4f0e5;text-align:left;font-size:11px;cursor:pointer}
 .quick-menu button:active,.quick-menu button:hover{background:#ffffff16}
 @media(max-width:700px){.quick-menu{top:44px;right:0}.top-actions{gap:7px}}
+
+
+.save-slots-card{width:min(430px,calc(100vw - 28px));max-height:78vh;overflow:auto}
+.save-slot-row{display:flex;align-items:center;gap:7px;padding:12px 0;border-bottom:1px solid #ffffff20}
+.save-slot-row>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.save-slot-row strong{font-size:12px}.save-slot-row small{font-size:10px;color:#c4c8bd}
+.save-slot-row button{padding:8px 10px;border:0;border-radius:7px;background:#e2d2b7;color:#25251f;font-size:9px;font-weight:800}
+.save-slot-row button:disabled{opacity:.35}
