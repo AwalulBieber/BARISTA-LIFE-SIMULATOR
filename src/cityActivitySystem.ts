@@ -9,6 +9,7 @@ type Pedestrian = {
   speed: number;
   phase: number;
   idle: boolean;
+  activity: "walk" | "idle" | "chat" | "kiosk" | "rider";
 };
 
 const skinTones = ["#b87955", "#d49a75", "#9b6549", "#e0ad88"];
@@ -57,7 +58,7 @@ function makePedestrian(index: number, idle = false): Pedestrian {
     root.add(arm);
     arms.push(arm);
   }
-  return { root, legs, arms, originZ: 0, direction: 1, speed: .55 + (index % 3) * .12, phase: index * 1.7, idle };
+  return { root, legs, arms, originZ: 0, direction: 1, speed: .55 + (index % 3) * .12, phase: index * 1.7, idle, activity: idle ? "idle" : "walk" };
 }
 
 export function createCityActivitySystem(scene: THREE.Scene) {
@@ -94,16 +95,65 @@ export function createCityActivitySystem(scene: THREE.Scene) {
     pedestrians.push(person);
   }
 
+
+  // Two residents pause for a conversation on the wider sidewalk.
+  const chatA = makePedestrian(6, true);
+  const chatB = makePedestrian(7, true);
+  chatA.activity = "chat"; chatB.activity = "chat";
+  chatA.root.position.set(-5.35, 0, 25.5);
+  chatB.root.position.set(-4.45, 0, 25.5);
+  chatA.root.rotation.y = Math.PI / 2;
+  chatB.root.rotation.y = -Math.PI / 2;
+  pedestrians.push(chatA, chatB);
+  scene.add(chatA.root, chatB.root);
+
+  // A customer pauses at the kiosk counter.
+  const kioskVisitor = makePedestrian(8, true);
+  kioskVisitor.activity = "kiosk";
+  kioskVisitor.root.position.set(-3.35, 0, 10.8);
+  kioskVisitor.root.rotation.y = -Math.PI / 2;
+  kioskVisitor.arms[0].rotation.x = -.55;
+  pedestrians.push(kioskVisitor);
+  scene.add(kioskVisitor.root);
+
+  // A rider waits beside the parked motorcycles.
+  const rider = makePedestrian(9, true);
+  rider.activity = "rider";
+  rider.root.position.set(4.1, 0, 8.7);
+  rider.root.scale.setScalar(.88);
+  rider.root.rotation.y = Math.PI / 2;
+  rider.legs.forEach(leg => { leg.rotation.x = -1.05; });
+  rider.arms.forEach(arm => { arm.rotation.x = -1.15; });
+  rider.root.children[0].position.y = 1.02;
+  rider.root.children[1].position.y = 1.52;
+  pedestrians.push(rider);
+  scene.add(rider.root);
+
   return {
     update(delta: number, elapsed: number) {
       const dt = Math.min(delta, .05);
       pedestrians.forEach(person => {
         person.phase += dt * (person.idle ? 1.2 : 7.5);
         if (person.idle) {
-          person.root.rotation.y += Math.sin(elapsed * .00035 + person.phase) * dt * .08;
-          person.root.position.y = Math.sin(person.phase * .45) * .012;
-          person.legs.forEach(leg => { leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0, dt * 5); });
-          person.arms.forEach((arm, index) => { arm.rotation.x = Math.sin(person.phase * .35 + index) * .035; });
+          person.root.position.y = person.activity === "rider" ? 0 : Math.sin(person.phase * .45) * .012;
+          if (person.activity === "chat") {
+            const gesture = Math.sin(person.phase * .8);
+            person.root.rotation.y += gesture * dt * .12;
+            person.arms[0].rotation.x = -.35 + Math.max(0, gesture) * .42;
+            person.arms[1].rotation.x = -.25 + Math.max(0, -gesture) * .38;
+            person.legs.forEach(leg => { leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0, dt * 4); });
+          } else if (person.activity === "kiosk") {
+            person.root.rotation.y = -Math.PI / 2 + Math.sin(person.phase * .35) * .045;
+            person.arms[0].rotation.x = -.48 + Math.sin(person.phase * .7) * .12;
+            person.arms[1].rotation.x = -.08;
+            person.legs.forEach(leg => { leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0, dt * 4); });
+          } else if (person.activity === "rider") {
+            person.arms.forEach(arm => { arm.rotation.x = -1.12 + Math.sin(person.phase * .5) * .025; });
+          } else {
+            person.root.rotation.y += Math.sin(elapsed * .00035 + person.phase) * dt * .08;
+            person.legs.forEach(leg => { leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0, dt * 5); });
+            person.arms.forEach((arm, index) => { arm.rotation.x = Math.sin(person.phase * .35 + index) * .035; });
+          }
           return;
         }
         person.root.position.z += person.direction * person.speed * dt;
