@@ -81,6 +81,17 @@ button{font:inherit}
 .scale-input-label { display: block; margin: 12px 0 6px; font-size: 12px; opacity: .8; }
 .scale-input { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; color: #fff; background: rgba(255,255,255,.1); font: inherit; }
 .scale-feedback { font-size: 11px; opacity: .75; }
+.scale-live-display{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 12px;margin:10px 0;border:1px solid #ffffff20;border-radius:10px;background:linear-gradient(145deg,#101712,#1b241d);font-variant-numeric:tabular-nums}
+.scale-live-display>span{font-size:9px;letter-spacing:1.5px;color:#aeb7a9}
+.scale-live-display>strong{font:700 34px 'Space Grotesk';color:#d8e9d8}
+.scale-live-display>strong small{font-size:13px;color:#aeb7a9}
+.scale-status{font-size:9px;font-style:normal;font-weight:800;letter-spacing:1px;color:#d9b77e}
+.scale-status.is-ready{color:#9cdbad}
+.scale-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+.scale-controls button,.scale-tare{min-height:36px;border:1px solid #ffffff25;border-radius:7px;background:#ffffff0d;color:#f5f2e9;font-size:11px;font-weight:800}
+.scale-controls button:active{background:#d8bd91;color:#20231e}
+.scale-tare{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:32px;font-size:9px;letter-spacing:.5px;color:#d8bd91}
+.scale-error{color:#efad8e!important}
 .scale-card .action-button:disabled { opacity: .38; cursor: not-allowed; }
 
 
