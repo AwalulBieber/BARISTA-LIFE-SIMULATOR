@@ -712,8 +712,8 @@ export default function App() {
       playerActionPulse = 1;
       grinderRotor.visible = stationAnimation === "grinder";
       machineFlow.visible = stationAnimation === "espresso";
-      tamperTool.visible = stationAnimation === "counter";
-      milkPitcher.visible = stationAnimation === "counter";
+      tamperTool.visible = stationAnimation === "tamping";
+      milkPitcher.visible = stationAnimation === "finish";
       brewButtons.forEach((button,index) => button.position.y = buttonRestY[index]);
       portafilterHandles.forEach((handle,index) => { handle.rotation.x = handleRestX[index]; handle.position.y = handleRestY[index]; });
     };
@@ -828,13 +828,18 @@ export default function App() {
           brewButtons.forEach((button,index) => { button.position.y = buttonRestY[index] - actionTap * 0.025; });
           portafilterHandles.forEach((handle,index) => { handle.rotation.x = actionTap * 0.12; handle.position.y = handleRestY[index] + actionTap * 0.025; });
         }
-        if (stationAnimation === "counter") {
+        if (stationAnimation === "tamping") {
           tamperTool.position.y = 1.38 + Math.abs(Math.sin(actionProgress * Math.PI * 4)) * 0.12;
-          milkPitcher.rotation.z = pitcherRestRotation + Math.sin(actionProgress * Math.PI) * 0.28;
+          tamperTool.rotation.y = Math.sin(actionProgress * Math.PI * 2) * 0.08;
+        }
+        if (stationAnimation === "finish") {
+          milkPitcher.rotation.z = pitcherRestRotation + Math.sin(actionProgress * Math.PI * 2) * 0.32;
+          milkPitcher.position.y = 1.2 + Math.sin(actionProgress * Math.PI) * 0.035;
         }
         if (stationAnimationLeft <= 0) {
           grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false;
-          tamperTool.position.y = 1.38; milkPitcher.rotation.z = pitcherRestRotation;
+          tamperTool.position.y = 1.38; tamperTool.rotation.y = 0;
+          milkPitcher.rotation.z = pitcherRestRotation; milkPitcher.position.y = 1.2;
           brewButtons.forEach((button,index) => button.position.y = buttonRestY[index]);
           portafilterHandles.forEach((handle,index) => { handle.rotation.x = handleRestX[index]; handle.position.y = handleRestY[index]; });
           stationAnimation = "";
@@ -1185,7 +1190,10 @@ export default function App() {
             return next;
           });
           setStockNotice("");
-          window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: selected.id }));
+          const action = selected.id === "counter"
+            ? (currentStep.label.toUpperCase().includes("TAMPING") ? "tamping" : "finish")
+            : selected.id;
+          window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: action }));
           setActiveOrder({ ...activeOrder, step: activeOrder.step + 1 });
           setHint("Tahap " + (activeOrder.step + 1) + " selesai. Lanjutkan ke tahap berikutnya.");
           setSelected(null);
