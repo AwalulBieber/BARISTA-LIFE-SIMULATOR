@@ -721,6 +721,35 @@ export default function App() {
     const woodMat = mat("#76543a", 0.82);
     const metalMat = mat("#aeb5b1", 0.28, 0.68);
     const glassMat = new THREE.MeshStandardMaterial({ color: "#9db9b5", roughness: 0.16, metalness: 0.1, transparent: true, opacity: 0.35 });
+    const makeSurfaceMap = (base: string, detail: string, kind: "stone" | "wood" | "asphalt") => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = base; ctx.fillRect(0, 0, 256, 256);
+      let seed = 37;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      if (kind === "wood") {
+        for (let i = 0; i < 34; i++) {
+          ctx.strokeStyle = detail; ctx.globalAlpha = .12 + rand() * .18; ctx.lineWidth = 1 + rand() * 2;
+          const y = rand() * 256; ctx.beginPath(); ctx.moveTo(0, y);
+          ctx.bezierCurveTo(70, y - 8 + rand() * 16, 180, y - 8 + rand() * 16, 256, y + rand() * 8); ctx.stroke();
+        }
+      } else {
+        for (let i = 0; i < 1450; i++) {
+          const alpha = kind === "asphalt" ? .08 + rand() * .2 : .05 + rand() * .13;
+          ctx.globalAlpha = alpha; ctx.fillStyle = rand() > .5 ? detail : "#ffffff";
+          const size = kind === "asphalt" ? 1 + rand() * 2.4 : 1 + rand() * 1.5;
+          ctx.fillRect(rand() * 256, rand() * 256, size, size);
+        }
+      }
+      ctx.globalAlpha = 1;
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(kind === "wood" ? 2 : 3, kind === "wood" ? 1 : 3);
+      return texture;
+    };
+
 
     const addBox = (name: string, x: number, y: number, z: number, w: number, h: number, d: number, material: THREE.Material, target?: string) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -758,6 +787,12 @@ export default function App() {
     const sidewalkMat = mat("#c5c0b3");
     const roadMat = mat("#343a3a");
     const laneMat = mat("#e6dfc9");
+    floorMat.map = makeSurfaceMap("#b5aa98", "#6f695f", "stone");
+    wallMat.map = makeSurfaceMap("#e6e2d8", "#aaa69c", "stone");
+    woodMat.map = makeSurfaceMap("#76543a", "#2f2118", "wood");
+    cityGroundMat.map = makeSurfaceMap("#85877d", "#4c504a", "stone");
+    sidewalkMat.map = makeSurfaceMap("#c5c0b3", "#6c6b64", "stone");
+    roadMat.map = makeSurfaceMap("#343a3a", "#0e1111", "asphalt");
     addBox("city-ground", 0, -0.28, 17, 54, 0.18, 38, cityGroundMat);
     addBox("front-sidewalk", 0, -0.12, 8.4, 54, 0.12, 3.8, sidewalkMat);
     addBox("city-road", 0, -0.17, 16.2, 54, 0.12, 11.2, roadMat);
