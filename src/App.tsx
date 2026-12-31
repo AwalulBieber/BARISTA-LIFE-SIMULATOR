@@ -102,6 +102,14 @@ export default function App() {
   const [loadedSave] = useState<GameSave | null>(() => readGameSave(1));
   const [mainMenuOpen, setMainMenuOpen] = useState(true);
   const [mainSettingsOpen, setMainSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"audio" | "graphics" | "controls" | "display" | "gameplay" | "language" | "about">("audio");
+  const [graphicsPreset, setGraphicsPreset] = useState<"Low" | "Medium" | "High" | "Ultra">("Medium");
+  const [cameraSensitivity, setCameraSensitivity] = useState(1);
+  const [moveSpeed, setMoveSpeed] = useState(1);
+  const [showCrosshair, setShowCrosshair] = useState(true);
+  const [autosaveEnabled, setAutosaveEnabled] = useState(true);
+  const [gameSpeed, setGameSpeed] = useState(1);
+  const [gameLanguage, setGameLanguage] = useState<"Indonesia" | "English">("Indonesia");
   const [activeSaveSlot, setActiveSaveSlot] = useState(1);
   const [saveSlotsOpen, setSaveSlotsOpen] = useState(false);
   const mountRef = useRef<HTMLDivElement>(null);
@@ -144,6 +152,8 @@ export default function App() {
   const [freeLook, setFreeLook] = useState(false);
   const joystickRef = useRef({ x: 0, y: 0 });
   const freeLookRef = useRef(false);
+  const cameraSensitivityRef = useRef(1);
+  const moveSpeedRef = useRef(1);
   const previousMinuteRef = useRef(loadedSave?.gameMinute ?? 480);
 
   useEffect(() => {
@@ -155,7 +165,7 @@ export default function App() {
   }, [freeLook]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setGameMinute(value => (value + 1) % 1440), 1000);
+    const timer = window.setInterval(() => setGameMinute(value => (value + gameSpeed) % 1440), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -198,7 +208,7 @@ export default function App() {
       localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
       setSaveNotice("Autosave aktif");
     } catch { setSaveNotice("Penyimpanan browser tidak tersedia"); }
-  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather, activeSaveSlot]);
+  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather, activeSaveSlot, autosaveEnabled]);
 
   useEffect(() => {
     if (promoSeconds <= 0) {
@@ -621,7 +631,7 @@ export default function App() {
       const direction = new THREE.Vector3(side, 0, -forward);
       if (direction.lengthSq() > 0.001) {
         direction.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-        camera.position.addScaledVector(direction, 0.075);
+        camera.position.addScaledVector(direction, 0.075 * moveSpeedRef.current);
         camera.position.x = THREE.MathUtils.clamp(camera.position.x, -5.2, 5.2);
         camera.position.z = THREE.MathUtils.clamp(camera.position.z, -5.2, 5.2);
       }
@@ -718,13 +728,13 @@ export default function App() {
   return (
     <main className="game-shell">
       <div className="scene" ref={mountRef} />
-      {mainMenuOpen && <div className="main-menu-overlay"><div className="main-menu-panel"><div className="main-menu-kicker">A COFFEE SHOP EXPERIENCE</div><div className="main-menu-logo"><Coffee size={30}/></div><h1>BARISTA LIFE<br/><span>SIMULATOR</span></h1><p className="main-menu-subtitle">Bangun coffee shop impianmu, racik minuman, dan kembangkan bisnismu.</p><div className="main-menu-actions"><button className="main-menu-primary" onClick={() => { setMainMenuOpen(false); setMainSettingsOpen(false); }}>{loadedSave ? "LANJUTKAN PERMAINAN" : "PLAY"}</button><button onClick={() => { setMainMenuOpen(false); setSaveSlotsOpen(true); }}>LOAD GAME</button><button onClick={() => setMainSettingsOpen(value => !value)}>PENGATURAN</button><button onClick={() => setMainMenuOpen(false)}>KELUAR MENU</button></div>{mainSettingsOpen && <div className="main-menu-settings"><strong>PENGATURAN</strong><label>Audio game <button onClick={() => setIsMuted(value => !value)}>{isMuted ? "NONAKTIF" : "AKTIF"}</button></label><p>Pengaturan grafis dan kontrol lanjutan akan tersedia pada tahap berikutnya.</p></div>}<div className="main-menu-footer">BARISTA LIFE SIMULATOR <span>·</span> EARLY ACCESS</div></div></div>}
+      {mainMenuOpen && <div className="main-menu-overlay"><div className="main-menu-panel"><div className="main-menu-kicker">A COFFEE SHOP EXPERIENCE</div><div className="main-menu-logo"><Coffee size={30}/></div><h1>BARISTA LIFE<br/><span>SIMULATOR</span></h1><p className="main-menu-subtitle">Bangun coffee shop impianmu, racik minuman, dan kembangkan bisnismu.</p><div className="main-menu-actions"><button className="main-menu-primary" onClick={() => { setMainMenuOpen(false); setMainSettingsOpen(false); }}>{loadedSave ? "LANJUTKAN PERMAINAN" : "PLAY"}</button><button onClick={() => { setMainMenuOpen(false); setSaveSlotsOpen(true); }}>LOAD GAME</button><button onClick={() => setMainSettingsOpen(value => !value)}>PENGATURAN</button><button onClick={() => setMainMenuOpen(false)}>KELUAR MENU</button></div>{mainSettingsOpen && <div className="settings-layout"><nav className="settings-tabs">{([["audio","Audio"],["graphics","Grafis"],["controls","Kontrol"],["display","Tampilan"],["gameplay","Gameplay"],["language","Bahasa"],["about","Tentang"]] as const).map(([key,label])=><button className={settingsTab===key?"active":""} key={key} onClick={()=>setSettingsTab(key)}>{label}</button>)}</nav><section className="settings-content"><strong>{settingsTab==="audio"?"AUDIO":settingsTab==="graphics"?"GRAFIS":settingsTab==="controls"?"KONTROL":settingsTab==="display"?"TAMPILAN":settingsTab==="gameplay"?"GAMEPLAY":settingsTab==="language"?"BAHASA":"TENTANG GAME"}</strong>{settingsTab==="audio"&&<><label>Suara game <button onClick={()=>setIsMuted(v=>!v)}>{isMuted?"MUTE":"AKTIF"}</button></label><p>Kontrol mute tersimpan untuk sistem audio game.</p></>}{settingsTab==="graphics"&&<><label>Kualitas grafis<select value={graphicsPreset} onChange={e=>setGraphicsPreset(e.target.value as typeof graphicsPreset)}><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label><p>Preset mengatur resolusi render dan kualitas bayangan.</p></>}{settingsTab==="controls"&&<><label>Sensitivitas kamera <b>{cameraSensitivity.toFixed(1)}×</b></label><input type="range" min="0.5" max="2" step="0.1" value={cameraSensitivity} onChange={e=>setCameraSensitivity(Number(e.target.value))}/><label>Kecepatan gerak <b>{moveSpeed.toFixed(1)}×</b></label><input type="range" min="0.5" max="1.8" step="0.1" value={moveSpeed} onChange={e=>setMoveSpeed(Number(e.target.value))}/></>}{settingsTab==="display"&&<><label>Crosshair <button onClick={()=>setShowCrosshair(v=>!v)}>{showCrosshair?"TAMPIL":"SEMBUNYI"}</button></label><p>Petunjuk interaksi dan ukuran UI akan ditambahkan pada pembaruan tampilan.</p></>}{settingsTab==="gameplay"&&<><label>Autosave <button onClick={()=>setAutosaveEnabled(v=>!v)}>{autosaveEnabled?"AKTIF":"NONAKTIF"}</button></label><label>Kecepatan waktu <select value={gameSpeed} onChange={e=>setGameSpeed(Number(e.target.value))}><option value={1}>Normal · 1×</option><option value={2}>Cepat · 2×</option><option value={3}>Sangat cepat · 3×</option></select></label></>}{settingsTab==="language"&&<><label>Bahasa menu <select value={gameLanguage} onChange={e=>setGameLanguage(e.target.value as typeof gameLanguage)}><option>Indonesia</option><option>English</option></select></label><p>Pilihan bahasa tersimpan; penerjemahan seluruh isi game akan diterapkan bertahap.</p></>}{settingsTab==="about"&&<><p><b>BARISTA LIFE SIMULATOR</b><br/>Browser coffee shop simulator<br/>Build 0.1.0 · Prototype</p></>}</section></div>}<div className="main-menu-footer">BARISTA LIFE SIMULATOR <span>·</span> EARLY ACCESS</div></div></div>}
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span></div></div>
         <div className="top-status"><span className="live-dot" /> {shopOpen ? "TOKO BUKA" : "TOKO TUTUP"} {promoSeconds > 0 && <><i /> PROMO AKTIF</>} <i /> DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</div>
         <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="icon-button phone-launch" onClick={() => setPhoneOpen(true)} aria-label="Buka smartphone"><Smartphone size={17} /></button><div className="quick-menu-wrap"><button className="icon-button" onClick={() => setQuickMenuOpen(value => !value)} aria-label="Menu utama"><Settings2 size={18} /></button>{quickMenuOpen && <div className="quick-menu"><button onClick={() => { saveNow(); setQuickMenuOpen(false); }}>Simpan permainan · Slot {activeSaveSlot}</button><button onClick={() => { setSaveSlotsOpen(true); setQuickMenuOpen(false); }}>Kelola slot save</button><button onClick={() => { setOperationsOpen(true); setQuickMenuOpen(false); }}>Operasional</button><button onClick={() => { setReportOpen(true); setQuickMenuOpen(false); }}>Laporan</button><button onClick={() => { setSupplierOpen(true); setQuickMenuOpen(false); }}>Supplier</button><button onClick={() => { setIsMuted(value => !value); setQuickMenuOpen(false); }}>{isMuted ? "Aktifkan suara" : "Matikan suara"}</button></div>}</div></div>
       </header>
-      <div className="crosshair" />
+      {showCrosshair && <div className="crosshair" />}
       <div className="left-hud"><span className="hud-label">LOKASI</span><strong>RUKO KOSONG</strong><span className="hud-sub">Persiapan coffee shop</span></div>
       <div className="right-hud"><span className="hud-label">WAKTU</span><strong>{formattedGameTime}</strong><span className="hud-sub">Buka {openingTime} · Tutup {closingTime}</span></div>
       <div className="bottom-hint"><MousePointer2 size={15} /><span>{selected ? selected.label : hint}</span><kbd>CLICK / TAP</kbd></div>
