@@ -108,9 +108,19 @@ const buildOrderSteps = (order: string, toppings: string[] = []): RecipeStep[] =
   const base = recipes[order] ?? recipes["Americano"];
   if (!toppings.length || !order.startsWith("Indomie")) return base;
   const chosen = toppingOptions.filter(item => toppings.includes(item.id));
-  const ingredients = Object.fromEntries(chosen.map(item => [item.ingredient, item.amount])) as Partial<Record<IngredientKey, number>>;
-  const labels = chosen.map(item => item.label).join(", ");
-  return [...base.slice(0, -1), { station: "counter", label: "SIAPKAN TOPPING", instruction: "Timbang dan siapkan topping: " + labels + ". Tambahkan ke mi sebelum plating.", ingredients }, base[base.length - 1]];
+  const toppingSteps: RecipeStep[] = chosen.map(item => ({
+    station: item.id === "sausage" ? "fryer" : item.id === "cheese" ? "counter" : "stove",
+    label: item.id === "egg" ? "REBUS TELUR" : item.id === "sausage" ? "GORENG SOSIS" : item.id === "meatballs" ? "REBUS BAKSO" : "SIAPKAN KEJU",
+    instruction: item.id === "egg"
+      ? "Timbang telur, rebus hingga matang, lalu kupas dan belah menjadi dua."
+      : item.id === "sausage"
+        ? "Timbang sosis, masukkan ke keranjang fryer, lalu goreng hingga matang."
+        : item.id === "meatballs"
+          ? "Timbang bakso, masukkan ke panci dan rebus hingga matang."
+          : "Timbang keju, lalu siapkan taburan untuk mi.",
+    ingredients: { [item.ingredient]: item.amount }
+  }));
+  return [...base.slice(0, -1), ...toppingSteps, base[base.length - 1]];
 };
 
 const targetInfo: Record<string, Target> = {
