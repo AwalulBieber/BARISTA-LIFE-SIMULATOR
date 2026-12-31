@@ -327,6 +327,10 @@ export default function App() {
   }, [joystick]);
 
   useEffect(() => {
+    setScaleReading("");
+  }, [activeOrder?.id, activeOrder?.step]);
+
+  useEffect(() => {
     freeLookRef.current = freeLook;
   }, [freeLook]);
 
