@@ -3,11 +3,13 @@ import * as THREE from "three";
 type Customer = {
   root: THREE.Group;
   name: string;
-  phase: "enter" | "walk" | "sit" | "leave";
+  phase: "enter" | "queue" | "sit" | "leave";
   target: THREE.Vector3;
   speed: number;
   wait: number;
   bob: number;
+  id: number;
+  order: string;
 };
 
 const firstNames = ["Aditya", "Rizky", "Dimas", "Fajar", "Raka", "Nadia", "Aulia", "Putri", "Intan", "Salsa", "Bagas", "Rani", "Aldi", "Dewi", "Farhan", "Nisa"];
@@ -105,11 +107,15 @@ export function createCustomerSystem(scene: THREE.Scene) {
     const root = makeCustomer(name, serial++);
     root.position.set(2.85 + (Math.random() - 0.5) * 0.6, 0, 5.25);
     scene.add(root);
+    const id = serial;
+    root.userData.customerId = id;
+    root.traverse((object) => { object.userData.customerId = id; });
     customers.push({
-      root, name, phase: "enter",
-      target: new THREE.Vector3(2.85 + (Math.random() - 0.5) * 0.6, 0, 3.4),
+      root, name, id, order: ["Es Kopi Susu", "Americano", "Cappuccino", "Matcha Latte", "Cokelat Dingin"][Math.floor(Math.random() * 5)],
+      phase: "enter",
+      target: new THREE.Vector3(-0.5 + (Math.random() - 0.5) * 0.35, 0, -0.55 - customers.length * 0.55),
       speed: 0.75 + Math.random() * 0.25,
-      wait: 5 + Math.random() * 9,
+      wait: 0,
       bob: Math.random() * Math.PI * 2
     });
   }
@@ -135,11 +141,7 @@ export function createCustomerSystem(scene: THREE.Scene) {
         const distance = diff.length();
         if (distance < 0.12) {
           if (c.phase === "enter") {
-            c.phase = "walk";
-            c.target = seats[Math.floor(Math.random() * seats.length)].clone();
-          } else if (c.phase === "walk") {
-            c.phase = "sit";
-            c.wait = 8 + Math.random() * 12;
+            c.phase = "queue";
             c.root.rotation.y = Math.PI;
           } else {
             scene.remove(c.root);
@@ -163,13 +165,15 @@ export function createCustomerSystem(scene: THREE.Scene) {
           arms[1].rotation.x = Math.sin(c.bob) * 0.45;
         }
       } else {
-        c.wait -= dt;
+        if (c.phase === "sit") {
+          c.wait -= dt;
+          if (c.wait <= 0) {
+            c.phase = "leave";
+            c.target = new THREE.Vector3(2.85, 0, 5.25);
+          }
+        }
         legs.forEach(l => { l.rotation.x = 0; });
         arms.forEach(a => { a.rotation.x = 0; });
-        if (c.wait <= 0) {
-          c.phase = "leave";
-          c.target = new THREE.Vector3(2.85, 0, 5.25);
-        }
       }
       const label = c.root.userData.label as THREE.Sprite;
       label.position.y = 2.18 + (moving ? Math.sin(c.bob * 0.5) * 0.025 : 0);
@@ -178,6 +182,23 @@ export function createCustomerSystem(scene: THREE.Scene) {
 
   return {
     update,
+    getPickables() {
+      const items: THREE.Object3D[] = [];
+      customers.forEach((c) => c.root.traverse((o) => { if (o instanceof THREE.Mesh) items.push(o); }));
+      return items;
+    },
+    getCustomerInfo(id: number) {
+      const c = customers.find((item) => item.id === id);
+      return c ? { id: c.id, name: c.name, order: c.order, status: c.phase } : null;
+    },
+    acceptOrder(id: number) {
+      const c = customers.find((item) => item.id === id);
+      if (!c || c.phase !== "queue") return false;
+      c.phase = "sit";
+      c.target = seats.find((seat) => !customers.some((other) => other !== c && other.phase === "sit" && other.target.distanceTo(seat) < 0.2))?.clone() ?? seats[0].clone();
+      c.wait = 16 + Math.random() * 10;
+      return true;
+    },
     dispose() {
       customers.forEach(c => scene.remove(c.root));
       customers.length = 0;
