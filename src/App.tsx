@@ -96,6 +96,13 @@ export default function App() {
   const [supplierOpen, setSupplierOpen] = useState(false);
   const [supplierMessage, setSupplierMessage] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
+  const [operationsOpen, setOperationsOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(true);
+  const [openingTime, setOpeningTime] = useState("08:00");
+  const [closingTime, setClosingTime] = useState("22:00");
+  const [equipmentCondition, setEquipmentCondition] = useState(100);
+  const [dayNumber, setDayNumber] = useState(1);
+  const [utilityAccrued, setUtilityAccrued] = useState(60000);
   const [revenue, setRevenue] = useState(0);
   const [expenses, setExpenses] = useState(0);
   const [servedCount, setServedCount] = useState(0);
@@ -417,10 +424,12 @@ export default function App() {
     };
     const handleAcceptOrder = (e: Event) => customerSystem.acceptOrder((e as CustomEvent<number>).detail);
     const handleServeOrder = (e: Event) => customerSystem.serveOrder((e as CustomEvent<number>).detail);
+    const handleShopStatus = (e: Event) => customerSystem.setOpen((e as CustomEvent<boolean>).detail);
     window.addEventListener("barista-target", handleTarget);
     window.addEventListener("barista-customer", handleCustomer);
     window.addEventListener("barista-accept-order", handleAcceptOrder);
     window.addEventListener("barista-serve-order", handleServeOrder);
+    window.addEventListener("barista-shop-status", handleShopStatus);
 
     return () => {
       cancelAnimationFrame(frame);
@@ -432,6 +441,7 @@ export default function App() {
       window.removeEventListener("barista-customer", handleCustomer);
       window.removeEventListener("barista-accept-order", handleAcceptOrder);
       window.removeEventListener("barista-serve-order", handleServeOrder);
+      window.removeEventListener("barista-shop-status", handleShopStatus);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
       renderer.domElement.removeEventListener("click", onCanvasClick);
       renderer.domElement.removeEventListener("touchstart", onTouchStart);
@@ -462,12 +472,12 @@ export default function App() {
       <div className="scene" ref={mountRef} />
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span></div></div>
-        <div className="top-status"><span className="live-dot" /> RUKO BARU <i /> DAY 01</div>
-        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="supplier-button" onClick={() => setReportOpen(true)}>LAPORAN</button><button className="supplier-button" onClick={() => setSupplierOpen(true)}>SUPPLIER</button><button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div>
+        <div className="top-status"><span className="live-dot" /> {shopOpen ? "TOKO BUKA" : "TOKO TUTUP"} <i /> DAY {String(dayNumber).padStart(2,"0")}</div>
+        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="supplier-button" onClick={() => setOperationsOpen(true)}>OPERASIONAL</button><button className="supplier-button" onClick={() => setReportOpen(true)}>LAPORAN</button><button className="supplier-button" onClick={() => setSupplierOpen(true)}>SUPPLIER</button><button className="icon-button" onClick={() => setIsMuted(!isMuted)} aria-label="Toggle audio">{isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div>
       </header>
       <div className="crosshair" />
       <div className="left-hud"><span className="hud-label">LOKASI</span><strong>RUKO KOSONG</strong><span className="hud-sub">Persiapan coffee shop</span></div>
-      <div className="right-hud"><span className="hud-label">WAKTU</span><strong>08:00 AM</strong><span className="hud-sub">Cuaca cerah</span></div>
+      <div className="right-hud"><span className="hud-label">WAKTU</span><strong>{openingTime} — {closingTime}</strong><span className="hud-sub">{shopOpen ? "Operasional aktif" : "Di luar jam operasional"}</span></div>
       <div className="bottom-hint"><MousePointer2 size={15} /><span>{selected ? selected.label : hint}</span><kbd>CLICK / TAP</kbd></div>
       <div className="controls-note"><span>W A S D</span> Bergerak <b>·</b> Geser layar untuk melihat</div>
 
@@ -478,9 +488,25 @@ export default function App() {
         <button className="look-button" onClick={startLook}><RotateCcw size={17} /> {freeLook ? "SELESAI" : "KAMERA"}</button>
       </div>
 
+      {operationsOpen && <div className="interaction-card report-card operations-card">
+        <button className="close-card" onClick={() => setOperationsOpen(false)}>×</button>
+        <span className="hud-label">MANAJEMEN TOKO · DAY {String(dayNumber).padStart(2,"0")}</span>
+        <h2>Operasional coffee shop</h2>
+        <div className="operations-status"><span>Status toko</span><strong className={shopOpen ? "positive" : "negative"}>{shopOpen ? "BUKA" : "TUTUP"}</strong></div>
+        <label className="operation-field">Jam buka<input type="time" value={openingTime} onChange={e => setOpeningTime(e.target.value)} /></label>
+        <label className="operation-field">Jam tutup<input type="time" value={closingTime} onChange={e => setClosingTime(e.target.value)} /></label>
+        <button className="action-button" onClick={() => { const next = !shopOpen; setShopOpen(next); window.dispatchEvent(new CustomEvent("barista-shop-status", { detail: next })); }}>{shopOpen ? "TUTUP TOKO SEMENTARA" : "BUKA TOKO"}</button>
+        <div className="operations-status"><span>Kondisi mesin</span><strong>{equipmentCondition}%</strong></div>
+        <div className="condition-track"><span style={{ width: equipmentCondition + "%" }} /></div>
+        <p>Mesin yang sering digunakan perlu dirawat agar tetap prima.</p>
+        <button className="action-button" disabled={equipmentCondition >= 100 || money < 125000} onClick={() => { setMoney(v => v - 125000); setExpenses(v => v + 125000); setEquipmentCondition(v => Math.min(100, v + 35)); }}>{equipmentCondition >= 100 ? "MESIN DALAM KONDISI BAIK" : "RAWAT MESIN · RP 125.000"}</button>
+        <div className="operations-status"><span>Tagihan utilitas hari ini</span><strong>Rp {utilityAccrued.toLocaleString("id-ID")}</strong></div>
+        <p className="report-note">Tagihan simulasi harian: listrik Rp45.000 + air Rp15.000. Tagihan dibayar saat hari ditutup.</p>
+        <button className="action-button" disabled={shopOpen || money < utilityAccrued} onClick={() => { const bill = utilityAccrued; setMoney(v => v - bill); setExpenses(v => v + bill); setUtilityAccrued(60000); setDayNumber(v => v + 1); setHint("Hari baru dimulai. Buka toko dari panel operasional."); }}>TUTUP HARI & BAYAR TAGIHAN</button>
+      </div>}
       {reportOpen && <div className="interaction-card report-card">
         <button className="close-card" onClick={() => setReportOpen(false)}>×</button>
-        <span className="hud-label">KEUANGAN USAHA · DAY 01</span>
+        <span className="hud-label">KEUANGAN USAHA · DAY {String(dayNumber).padStart(2,"0")}</span>
         <h2>Laporan operasional</h2>
         <div className="report-grid">
           <div><span>Pendapatan penjualan</span><strong>Rp {revenue.toLocaleString("id-ID")}</strong></div>
@@ -491,7 +517,7 @@ export default function App() {
         <div className="report-profit"><span>Selisih penjualan - belanja bahan</span><strong className={revenue-expenses>=0?"positive":"negative"}>Rp {(revenue-expenses).toLocaleString("id-ID")}</strong></div>
         <span className="hud-label report-subtitle">MENU TERJUAL</span>
         {Object.keys(menuSales).length ? <div className="report-sales">{Object.entries(menuSales).sort((a,b)=>b[1]-a[1]).map(([name,count])=><div key={name}><span>{name}</span><strong>{count} cup</strong></div>)}</div> : <p>Belum ada pesanan yang diselesaikan.</p>}
-        <p className="report-note">Laporan ini menghitung transaksi dan pembelian sejak sesi permainan dimulai. Biaya listrik, air, dan perawatan mesin belum aktif.</p>
+        <p className="report-note">Laporan ini menghitung transaksi dan pembelian sejak sesi permainan dimulai. Biaya utilitas dicatat saat tutup hari; perawatan mesin dapat dibeli di panel operasional.</p>
       </div>}
       {supplierOpen && <div className="interaction-card supplier-card">
         <button className="close-card" onClick={() => setSupplierOpen(false)}>×</button>
