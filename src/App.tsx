@@ -6,44 +6,56 @@ import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, V
 
 type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
-type RecipeStep = { station: "grinder" | "counter" | "espresso"; label: string; instruction: string };
+type IngredientKey = "beans" | "milk" | "water" | "ice" | "sugarSyrup" | "flavorSyrup" | "chocolate" | "matcha" | "tea" | "taro" | "redVelvet" | "strawberrySyrup";
+type RecipeStep = { station: "grinder" | "counter" | "espresso"; label: string; instruction: string; ingredients: Partial<Record<IngredientKey, number>> };
 type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[] };
-const espressoRecipe = (finish: string): RecipeStep[] => [
-  { station: "grinder", label: "GRINDER", instruction: "Giling biji kopi sesuai dosis." },
-  { station: "counter", label: "AREA TAMPING", instruction: "Ratakan bubuk kopi lalu lakukan tamping." },
-  { station: "espresso", label: "MESIN ESPRESSO", instruction: "Ekstrak espresso sesuai pesanan." },
-  { station: "counter", label: "AREA FINISHING", instruction: finish }
+const ingredientNames: Record<IngredientKey, string> = {
+  beans: "Biji kopi (g)", milk: "Susu (ml)", water: "Air (ml)", ice: "Es batu (g)",
+  sugarSyrup: "Gula cair (ml)", flavorSyrup: "Sirup rasa (ml)", chocolate: "Bubuk cokelat (g)",
+  matcha: "Bubuk matcha (g)", tea: "Teh (g)", taro: "Bubuk taro (g)",
+  redVelvet: "Bubuk red velvet (g)", strawberrySyrup: "Sirup strawberry (ml)"
+};
+const initialInventory: Record<IngredientKey, number> = {
+  beans: 500, milk: 3000, water: 5000, ice: 2000, sugarSyrup: 500,
+  flavorSyrup: 500, chocolate: 300, matcha: 200, tea: 200, taro: 200,
+  redVelvet: 200, strawberrySyrup: 300
+};
+const espressoRecipe = (finish: string, finishItems: Partial<Record<IngredientKey, number>>): RecipeStep[] => [
+  { station: "grinder", label: "GRINDER", instruction: "Giling 18 gram biji kopi sesuai dosis.", ingredients: { beans: 18 } },
+  { station: "counter", label: "AREA TAMPING", instruction: "Ratakan bubuk kopi lalu lakukan tamping.", ingredients: {} },
+  { station: "espresso", label: "MESIN ESPRESSO", instruction: "Ekstrak espresso menggunakan 36 ml air.", ingredients: { water: 36 } },
+  { station: "counter", label: "AREA FINISHING", instruction: finish, ingredients: finishItems }
 ];
-const milkRecipe = (base: string, finish: string): RecipeStep[] => [
-  { station: "counter", label: "AREA BARISTA", instruction: base },
-  { station: "counter", label: "AREA FINISHING", instruction: finish }
+const milkRecipe = (base: string, finish: string, baseItems: Partial<Record<IngredientKey, number>>, finishItems: Partial<Record<IngredientKey, number>>): RecipeStep[] => [
+  { station: "counter", label: "AREA BARISTA", instruction: base, ingredients: baseItems },
+  { station: "counter", label: "AREA FINISHING", instruction: finish, ingredients: finishItems }
 ];
 const recipes: Record<string, RecipeStep[]> = {
-  "Es Kopi Susu": espressoRecipe("Tambahkan susu, gula cair, dan es batu."),
-  "Kopi Susu Gula Aren": espressoRecipe("Tambahkan susu, sirup gula aren, dan es batu."),
-  "Vanilla Latte": espressoRecipe("Tambahkan susu dan sirup vanilla."),
-  "Caramel Latte": espressoRecipe("Tambahkan susu dan sirup caramel."),
-  "Hazelnut Latte": espressoRecipe("Tambahkan susu dan sirup hazelnut."),
-  "Butterscotch Latte": espressoRecipe("Tambahkan susu dan sirup butterscotch."),
-  "Tiramisu Latte": espressoRecipe("Tambahkan susu dan sirup tiramisu."),
-  "Mocha": espressoRecipe("Tambahkan susu dan cokelat, lalu aduk."),
-  "Cappuccino": espressoRecipe("Steam susu hingga berbusa lalu tuangkan ke espresso."),
-  "Cafe Latte": espressoRecipe("Tambahkan susu steamed ke espresso."),
-  "Flat White": espressoRecipe("Tuangkan microfoam susu ke espresso."),
-  "Iced Latte": espressoRecipe("Tambahkan susu dingin dan es batu."),
-  "Americano": espressoRecipe("Tambahkan air ke espresso."),
-  "Iced Americano": espressoRecipe("Tambahkan air dingin dan es batu."),
-  "Long Black": espressoRecipe("Tuangkan espresso ke air panas."),
-  "Matcha Latte": milkRecipe("Larutkan bubuk matcha dengan sedikit air.", "Tambahkan susu dan es, lalu aduk rata."),
-  "Iced Chocolate": milkRecipe("Larutkan bubuk cokelat dengan sedikit air.", "Tambahkan susu dan es, lalu aduk rata."),
-  "Hot Chocolate": milkRecipe("Larutkan bubuk cokelat dengan air hangat.", "Tambahkan susu hangat dan aduk rata."),
-  "Hazelnut Chocolate": milkRecipe("Larutkan cokelat dan sirup hazelnut.", "Tambahkan susu dan aduk rata."),
-  "Taro Latte": milkRecipe("Larutkan bubuk taro dengan sedikit air.", "Tambahkan susu dan es, lalu aduk rata."),
-  "Red Velvet": milkRecipe("Larutkan bubuk red velvet dengan sedikit air.", "Tambahkan susu dan es, lalu aduk rata."),
-  "Thai Tea": milkRecipe("Seduh teh thai hingga pekat.", "Tambahkan susu dan es, lalu aduk rata."),
-  "Lemon Tea": milkRecipe("Seduh teh dan campurkan perasan lemon.", "Tambahkan gula cair dan es batu."),
-  "Strawberry Milk": milkRecipe("Siapkan sirup strawberry di gelas.", "Tambahkan susu dan es, lalu aduk rata."),
-  "Milk Tea": milkRecipe("Seduh teh hingga pekat.", "Tambahkan susu dan gula cair.")
+  "Es Kopi Susu": espressoRecipe("Tambahkan 150 ml susu, 15 ml gula cair, dan 100 gram es batu.", { milk: 150, sugarSyrup: 15, ice: 100 }),
+  "Kopi Susu Gula Aren": espressoRecipe("Tambahkan susu, sirup rasa gula aren, dan es.", { milk: 150, flavorSyrup: 20, ice: 100 }),
+  "Vanilla Latte": espressoRecipe("Tambahkan susu dan sirup vanilla.", { milk: 180, flavorSyrup: 15 }),
+  "Caramel Latte": espressoRecipe("Tambahkan susu dan sirup caramel.", { milk: 180, flavorSyrup: 15 }),
+  "Hazelnut Latte": espressoRecipe("Tambahkan susu dan sirup hazelnut.", { milk: 180, flavorSyrup: 15 }),
+  "Butterscotch Latte": espressoRecipe("Tambahkan susu dan sirup butterscotch.", { milk: 180, flavorSyrup: 15 }),
+  "Tiramisu Latte": espressoRecipe("Tambahkan susu dan sirup tiramisu.", { milk: 180, flavorSyrup: 15 }),
+  "Mocha": espressoRecipe("Tambahkan susu dan bubuk cokelat.", { milk: 150, chocolate: 20 }),
+  "Cappuccino": espressoRecipe("Steam susu hingga berbusa lalu tuangkan.", { milk: 120 }),
+  "Cafe Latte": espressoRecipe("Tambahkan susu steamed ke espresso.", { milk: 180 }),
+  "Flat White": espressoRecipe("Tuangkan microfoam susu ke espresso.", { milk: 150 }),
+  "Iced Latte": espressoRecipe("Tambahkan susu dingin dan es batu.", { milk: 180, ice: 100 }),
+  "Americano": espressoRecipe("Tambahkan air ke espresso.", { water: 120 }),
+  "Iced Americano": espressoRecipe("Tambahkan air dingin dan es batu.", { water: 120, ice: 120 }),
+  "Long Black": espressoRecipe("Tuangkan espresso ke air panas.", { water: 120 }),
+  "Matcha Latte": milkRecipe("Larutkan matcha dengan sedikit air.", "Tambahkan susu dan es, lalu aduk rata.", { matcha: 5, water: 30 }, { milk: 180, ice: 100 }),
+  "Iced Chocolate": milkRecipe("Larutkan bubuk cokelat dengan sedikit air.", "Tambahkan susu dan es.", { chocolate: 25, water: 30 }, { milk: 180, ice: 100 }),
+  "Hot Chocolate": milkRecipe("Larutkan bubuk cokelat dengan air hangat.", "Tambahkan susu hangat.", { chocolate: 25, water: 40 }, { milk: 180 }),
+  "Hazelnut Chocolate": milkRecipe("Larutkan cokelat dan sirup hazelnut.", "Tambahkan susu.", { chocolate: 20, flavorSyrup: 10, water: 30 }, { milk: 180 }),
+  "Taro Latte": milkRecipe("Larutkan bubuk taro.", "Tambahkan susu dan es.", { taro: 20, water: 30 }, { milk: 180, ice: 100 }),
+  "Red Velvet": milkRecipe("Larutkan bubuk red velvet.", "Tambahkan susu dan es.", { redVelvet: 20, water: 30 }, { milk: 180, ice: 100 }),
+  "Thai Tea": milkRecipe("Seduh teh thai hingga pekat.", "Tambahkan susu dan es.", { tea: 8, water: 100 }, { milk: 120, ice: 100 }),
+  "Lemon Tea": milkRecipe("Seduh teh dan campurkan lemon.", "Tambahkan gula cair dan es.", { tea: 5, water: 120 }, { sugarSyrup: 15, ice: 100 }),
+  "Strawberry Milk": milkRecipe("Siapkan sirup strawberry di gelas.", "Tambahkan susu dan es.", { strawberrySyrup: 20 }, { milk: 180, ice: 100 }),
+  "Milk Tea": milkRecipe("Seduh teh hingga pekat.", "Tambahkan susu dan gula cair.", { tea: 5, water: 100 }, { milk: 120, sugarSyrup: 10 })
 };
 
 const targetInfo: Record<string, Target> = {
@@ -60,6 +72,8 @@ export default function App() {
   const [selected, setSelected] = useState<Target | null>(null);
   const [activeCustomer, setActiveCustomer] = useState<CustomerInfo | null>(null);
   const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
+  const [inventory, setInventory] = useState<Record<IngredientKey, number>>(initialInventory);
+  const [stockNotice, setStockNotice] = useState("");
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
   const [isMuted, setIsMuted] = useState(false);
@@ -461,12 +475,31 @@ export default function App() {
             setHint("Tahap ini membutuhkan " + currentStep.label + ". Pilih area yang sesuai.");
             return;
           }
+          const shortages = Object.entries(currentStep.ingredients).filter(([key, amount]) => inventory[key as IngredientKey] < (amount ?? 0));
+          if (shortages.length) {
+            setStockNotice("Stok kurang: " + shortages.map(([key, amount]) => ingredientNames[key as IngredientKey] + " (butuh " + amount + ", tersedia " + inventory[key as IngredientKey] + ")").join(", "));
+            setHint("Bahan belum cukup. Lengkapi stok sebelum melanjutkan.");
+            return;
+          }
+          setInventory((prev) => {
+            const next = { ...prev };
+            for (const [key, amount] of Object.entries(currentStep.ingredients)) next[key as IngredientKey] -= amount ?? 0;
+            return next;
+          });
+          setStockNotice("");
           window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: selected.id }));
           setActiveOrder({ ...activeOrder, step: activeOrder.step + 1 });
           setHint("Tahap " + (activeOrder.step + 1) + " selesai. Lanjutkan ke tahap berikutnya.");
           setSelected(null);
         }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "grinder" ? "GRINDER" : "AREA BARISTA"}</button>}
       </div>}
+      {stockNotice && <div className="stock-warning"><strong>STOK BAHAN KURANG</strong><span>{stockNotice}</span></div>}
+      <div className="inventory-panel">
+        <span className="hud-label">STOK BAHAN</span>
+        <div className="inventory-grid">
+          {(["beans","milk","water","ice","sugarSyrup","flavorSyrup","chocolate","matcha","tea","taro","redVelvet","strawberrySyrup"] as IngredientKey[]).map((key) => <div className="inventory-item" key={key}><span>{ingredientNames[key]}</span><strong>{inventory[key]}</strong></div>)}
+        </div>
+      </div>
       {activeOrder && <div className="interaction-card order-card">
         <button className="close-card" onClick={() => setActiveOrder(null)}>×</button>
         <span className="hud-label">PESANAN AKTIF · {activeOrder.name}</span>
