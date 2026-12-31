@@ -88,9 +88,9 @@ const targetInfo: Record<string, Target> = {
 type Review = { id: number; customer: string; menu: string; rating: number; comment: string; day: number };
 type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number>; cityEvent?: string; cityEventMultiplier?: number; weather?: "Cerah" | "Mendung" | "Hujan" };
 
-function readGameSave(): GameSave | null {
+function readGameSave(slot = 1): GameSave | null {
   try {
-    const raw = localStorage.getItem("barista-life-save-slot-1");
+    const raw = localStorage.getItem(`barista-life-save-slot-${slot}`);
     if (!raw) return null;
     const data = JSON.parse(raw) as GameSave;
     if (data.version !== 1 || typeof data.money !== "number" || !data.inventory) return null;
@@ -99,7 +99,9 @@ function readGameSave(): GameSave | null {
 }
 
 export default function App() {
-  const [loadedSave] = useState<GameSave | null>(readGameSave);
+  const [loadedSave] = useState<GameSave | null>(() => readGameSave(1));
+  const [activeSaveSlot, setActiveSaveSlot] = useState(1);
+  const [saveSlotsOpen, setSaveSlotsOpen] = useState(false);
   const mountRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<Target | null>(null);
   const [activeCustomer, setActiveCustomer] = useState<CustomerInfo | null>(null);
@@ -191,10 +193,10 @@ export default function App() {
   useEffect(() => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
     try {
-      localStorage.setItem("barista-life-save-slot-1", JSON.stringify(save));
+      localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
       setSaveNotice("Autosave aktif");
     } catch { setSaveNotice("Penyimpanan browser tidak tersedia"); }
-  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather]);
+  }, [inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather, activeSaveSlot]);
 
   useEffect(() => {
     if (promoSeconds <= 0) {
@@ -245,9 +247,22 @@ export default function App() {
   const saveNow = () => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier };
     try {
-      localStorage.setItem("barista-life-save-slot-1", JSON.stringify(save));
+      localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
       setSaveNotice("Progress tersimpan");
     } catch { setSaveNotice("Gagal menyimpan di browser"); }
+  };
+
+  const loadGameSlot = (slot: number) => {
+    const save = readGameSave(slot);
+    if (!save) { setSaveNotice("Slot ini masih kosong"); return; }
+    setActiveSaveSlot(slot);
+    setInventory(save.inventory); setMoney(save.money); setOpeningTime(save.openingTime); setClosingTime(save.closingTime);
+    setEquipmentCondition(save.equipmentCondition); setDayNumber(save.dayNumber); setGameMinute(save.gameMinute);
+    setRevenue(save.revenue); setExpenses(save.expenses); setServedCount(save.servedCount); setMenuSales(save.menuSales);
+    setReviews(save.reviews ?? []); setPromoName(save.promoName ?? ""); setPromoSeconds(save.promoSeconds ?? 0);
+    setLoyaltyVisits(save.loyaltyVisits ?? {}); setCityEvent(save.cityEvent ?? "Hari Kota Normal");
+    setCityEventMultiplier(save.cityEventMultiplier ?? 1); setWeather(save.weather ?? "Cerah");
+    setSaveNotice("Slot " + slot + " dimuat"); setSaveSlotsOpen(false);
   };
 
   const formattedGameTime = `${String(Math.floor(gameMinute / 60)).padStart(2, "0")}:${String(gameMinute % 60).padStart(2, "0")}`;
@@ -704,7 +719,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Coffee size={18} /></div><div><strong>BARISTA LIFE</strong><span>SIMULATOR · PROTOTYPE 01</span></div></div>
         <div className="top-status"><span className="live-dot" /> {shopOpen ? "TOKO BUKA" : "TOKO TUTUP"} {promoSeconds > 0 && <><i /> PROMO AKTIF</>} <i /> DAY {String(dayNumber).padStart(2,"0")} · {formattedGameTime}</div>
-        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="icon-button phone-launch" onClick={() => setPhoneOpen(true)} aria-label="Buka smartphone"><Smartphone size={17} /></button><div className="quick-menu-wrap"><button className="icon-button" onClick={() => setQuickMenuOpen(value => !value)} aria-label="Menu utama"><Settings2 size={18} /></button>{quickMenuOpen && <div className="quick-menu"><button onClick={() => { saveNow(); setQuickMenuOpen(false); }}>Simpan permainan</button><button onClick={() => { setOperationsOpen(true); setQuickMenuOpen(false); }}>Operasional</button><button onClick={() => { setReportOpen(true); setQuickMenuOpen(false); }}>Laporan</button><button onClick={() => { setSupplierOpen(true); setQuickMenuOpen(false); }}>Supplier</button><button onClick={() => { setIsMuted(value => !value); setQuickMenuOpen(false); }}>{isMuted ? "Aktifkan suara" : "Matikan suara"}</button></div>}</div></div>
+        <div className="top-actions"><strong className="money-display">Rp {money.toLocaleString("id-ID")}</strong><button className="icon-button phone-launch" onClick={() => setPhoneOpen(true)} aria-label="Buka smartphone"><Smartphone size={17} /></button><div className="quick-menu-wrap"><button className="icon-button" onClick={() => setQuickMenuOpen(value => !value)} aria-label="Menu utama"><Settings2 size={18} /></button>{quickMenuOpen && <div className="quick-menu"><button onClick={() => { saveNow(); setQuickMenuOpen(false); }}>Simpan permainan · Slot {activeSaveSlot}</button><button onClick={() => { setSaveSlotsOpen(true); setQuickMenuOpen(false); }}>Kelola slot save</button><button onClick={() => { setOperationsOpen(true); setQuickMenuOpen(false); }}>Operasional</button><button onClick={() => { setReportOpen(true); setQuickMenuOpen(false); }}>Laporan</button><button onClick={() => { setSupplierOpen(true); setQuickMenuOpen(false); }}>Supplier</button><button onClick={() => { setIsMuted(value => !value); setQuickMenuOpen(false); }}>{isMuted ? "Aktifkan suara" : "Matikan suara"}</button></div>}</div></div>
       </header>
       <div className="crosshair" />
       <div className="left-hud"><span className="hud-label">LOKASI</span><strong>RUKO KOSONG</strong><span className="hud-sub">Persiapan coffee shop</span></div>
@@ -926,6 +941,7 @@ export default function App() {
           setSelected(null);
         }}><Hand size={16} /> GUNAKAN {selected.id === "espresso" ? "MESIN" : selected.id === "grinder" ? "GRINDER" : "AREA BARISTA"}</button>}
       </div>}
+      {saveSlotsOpen && <div className="modal-backdrop"><div className="interaction-card save-slots-card"><button className="close-card" onClick={() => setSaveSlotsOpen(false)}>×</button><span className="hud-label">PENYIMPANAN LOKAL</span><h2>Slot permainan</h2><p>Pilih slot untuk menyimpan atau melanjutkan progres.</p>{[1,2,3].map(slot => { const data = readGameSave(slot); return <div className="save-slot-row" key={slot}><div><strong>Slot {slot} {activeSaveSlot === slot ? "· AKTIF" : ""}</strong><small>{data ? "Hari ke-" + data.dayNumber + " · Rp " + data.money.toLocaleString("id-ID") : "Kosong"}</small></div><button onClick={() => { setActiveSaveSlot(slot); saveNow(); setSaveSlotsOpen(false); }}>{data ? "TIMPA" : "SIMPAN"}</button><button disabled={!data} onClick={() => loadGameSlot(slot)}>MUAT</button></div>; })}<p className="report-note">Autosave akan mengikuti slot yang terakhir dipilih. Data tersimpan di browser/perangkat ini.</p></div></div>}
       {stockNotice && <div className="stock-warning"><strong>STOK BAHAN KURANG</strong><span>{stockNotice}</span></div>}
       {activeOrder && <div className="interaction-card order-card">
         <button className="close-card" onClick={() => setActiveOrder(null)}>×</button>
