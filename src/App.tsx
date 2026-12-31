@@ -1204,6 +1204,7 @@ export default function App() {
     };
     const handleAcceptOrder = (e: Event) => customerSystem.acceptOrder((e as CustomEvent<number>).detail);
     const handleServeOrder = (e: Event) => customerSystem.serveOrder((e as CustomEvent<number>).detail);
+    const handleCancelOrder = (e: Event) => customerSystem.cancelOrder((e as CustomEvent<number>).detail);
     const handleShopStatus = (e: Event) => customerSystem.setOpen((e as CustomEvent<boolean>).detail);
     const handlePromoBoost = (e: Event) => customerSystem.setSpawnMultiplier((e as CustomEvent<number>).detail);
     const handleReputationBoost = (e: Event) => customerSystem.setReputationMultiplier((e as CustomEvent<number>).detail);
@@ -1214,6 +1215,7 @@ export default function App() {
     window.addEventListener("barista-customer", handleCustomer);
     window.addEventListener("barista-accept-order", handleAcceptOrder);
     window.addEventListener("barista-serve-order", handleServeOrder);
+    window.addEventListener("barista-cancel-order", handleCancelOrder);
     window.addEventListener("barista-shop-status", handleShopStatus);
     window.addEventListener("barista-promo-boost", handlePromoBoost);
     window.addEventListener("barista-reputation-boost", handleReputationBoost);
@@ -1237,6 +1239,7 @@ export default function App() {
       window.removeEventListener("barista-customer", handleCustomer);
       window.removeEventListener("barista-accept-order", handleAcceptOrder);
       window.removeEventListener("barista-serve-order", handleServeOrder);
+      window.removeEventListener("barista-cancel-order", handleCancelOrder);
       window.removeEventListener("barista-shop-status", handleShopStatus);
       window.removeEventListener("barista-promo-boost", handlePromoBoost);
       window.removeEventListener("barista-reputation-boost", handleReputationBoost);
@@ -1577,7 +1580,7 @@ export default function App() {
       {saveSlotsOpen && <div className="modal-backdrop"><div className="interaction-card save-slots-card"><button className="close-card" onClick={() => setSaveSlotsOpen(false)}>×</button><span className="hud-label">PENYIMPANAN LOKAL</span><h2>Slot permainan</h2><p>Pilih slot untuk menyimpan atau melanjutkan progres.</p>{[1,2,3].map(slot => { const data = readGameSave(slot); return <div className="save-slot-row" key={slot}><div><strong>Slot {slot} {activeSaveSlot === slot ? "· AKTIF" : ""}</strong><small>{data ? "Hari ke-" + data.dayNumber + " · Rp " + data.money.toLocaleString("id-ID") : "Kosong"}</small></div><button onClick={() => { setActiveSaveSlot(slot); saveNow(slot); setSaveSlotsOpen(false); }}>{data ? "TIMPA" : "SIMPAN"}</button><button disabled={!data} onClick={() => loadGameSlot(slot)}>MUAT</button></div>; })}<p className="report-note">Autosave akan mengikuti slot yang terakhir dipilih. Data tersimpan di browser/perangkat ini.</p></div></div>}
       {stockNotice && <div className="stock-warning"><strong>STOK BAHAN KURANG</strong><span>{stockNotice}</span></div>}
       {activeOrder && <div className="interaction-card order-card">
-        <button className="close-card" onClick={() => setActiveOrder(null)}>×</button>
+        <button className="close-card" onClick={() => { window.dispatchEvent(new CustomEvent("barista-cancel-order", { detail: activeOrder.id })); setActiveOrder(null); }}>×</button>
         <span className="hud-label">PESANAN AKTIF · {activeOrder.name}</span>
         <h2>{activeOrder.order}</h2>
         {activeOrder.step === 0 && (activeOrder.order.startsWith("Indomie") || activeOrder.order === "Roti Bakar") && <div className="topping-picker"><strong>TOPPING OPSIONAL</strong><div className="topping-options">{(activeOrder.order === "Roti Bakar" ? toastToppingOptions : toppingOptions).map(item => <button key={item.id} className={activeOrder.toppings.includes(item.id) ? "selected" : ""} onClick={() => { const next = activeOrder.toppings.includes(item.id) ? activeOrder.toppings.filter(id => id !== item.id) : [...activeOrder.toppings, item.id]; setActiveOrder({ ...activeOrder, toppings: next, steps: buildOrderSteps(activeOrder.order, next), weighed: [] }); }}>{item.label} · +Rp{item.price.toLocaleString("id-ID")}</button>)}</div><small>Pilih topping sebelum mulai memasak. Semua topping wajib ditimbang.</small></div>}
