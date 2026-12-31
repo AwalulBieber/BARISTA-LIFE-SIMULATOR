@@ -73,7 +73,8 @@ button{font:inherit}
   .stock-warning { top: 72px; }
 }
 
-.scale-card { max-width: 360px; }
+.scale-card { max-width: 360px; max-height: min(76vh, 600px); overflow-y: auto; overscroll-behavior: contain; }
+@media(max-width:700px){.scale-card{top:50%;right:50%;bottom:auto;transform:translate(50%,-50%);width:min(360px,calc(100vw - 24px));max-height:78vh;z-index:24}}
 .scale-target { display: flex; align-items: center; justify-content: space-between; padding: 13px 15px; margin: 12px 0; border: 1px solid rgba(145,205,174,.35); border-radius: 10px; background: rgba(36,75,57,.28); }
 .scale-target span { font-size: 10px; letter-spacing: .12em; opacity: .7; }
 .scale-target strong { font-size: 26px; font-variant-numeric: tabular-nums; }
