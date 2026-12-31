@@ -172,3 +172,9 @@ button{font:inherit}
 .reputation-track{height:6px;overflow:hidden;border-radius:99px;background:#ffffff20;margin:8px 0}
 .reputation-track i{display:block;height:100%;border-radius:inherit;background:#d8bd91;transition:width .3s ease}
 .reputation-card small{font-size:9px;line-height:1.5;color:#b9bdb3}
+
+.city-event-card{margin:13px 0;padding:13px;border:1px solid #d8bd9140;border-radius:11px;background:linear-gradient(135deg,#d8bd9118,#ffffff08)}
+.city-event-card>span{display:block;font-size:9px;letter-spacing:1.4px;color:#d8bd91}
+.city-event-card>strong{display:block;margin-top:7px;font:600 17px 'Space Grotesk';color:#f5eee0}
+.city-event-card p{margin:6px 0 10px;font-size:10px;line-height:1.5;color:#c7c9c1}
+.city-event-card>b{font-size:10px;color:#e4cda7}
