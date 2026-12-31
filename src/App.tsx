@@ -769,7 +769,7 @@ export default function App() {
       grinderRotor.visible = stationAnimation === "grinder";
       machineFlow.visible = stationAnimation === "espresso";
       tamperTool.visible = stationAnimation === "tamping";
-      milkPitcher.visible = stationAnimation === "finish";
+      milkPitcher.visible = stationAnimation === "finish" || stationAnimation.startsWith("latte-pour-");
       latteArt.visible = stationAnimation === "latte-art";
       brewButtons.forEach((button,index) => button.position.y = buttonRestY[index]);
       portafilterHandles.forEach((handle,index) => { handle.rotation.x = handleRestX[index]; handle.position.y = handleRestY[index]; });
@@ -893,6 +893,14 @@ export default function App() {
           milkPitcher.rotation.z = pitcherRestRotation + Math.sin(actionProgress * Math.PI * 2) * 0.32;
           milkPitcher.position.y = 1.2 + Math.sin(actionProgress * Math.PI) * 0.035;
         }
+        if (stationAnimation.startsWith("latte-pour-")) {
+          const direction = stationAnimation.replace("latte-pour-", "");
+          const shift = direction === "KIRI" ? -0.13 : direction === "KANAN" ? 0.13 : 0;
+          const lift = direction === "ATAS" ? 0.09 : direction === "BAWAH" ? -0.025 : 0;
+          milkPitcher.position.x = -0.65 + shift * Math.sin(actionProgress * Math.PI);
+          milkPitcher.position.y = 1.2 + lift * Math.sin(actionProgress * Math.PI);
+          milkPitcher.rotation.z = pitcherRestRotation - 0.38 * Math.sin(actionProgress * Math.PI);
+        }
         if (stationAnimation === "latte-art") {
           latteArt.scale.setScalar(0.82 + Math.min(1, actionProgress * 2) * 0.18);
           latteArt.rotation.y = Math.sin(actionProgress * Math.PI) * 0.08;
@@ -901,7 +909,7 @@ export default function App() {
           grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false; latteArt.visible = false;
           latteArt.scale.setScalar(1); latteArt.rotation.y = 0;
           tamperTool.position.y = 1.38; tamperTool.rotation.y = 0;
-          milkPitcher.rotation.z = pitcherRestRotation; milkPitcher.position.y = 1.2;
+          milkPitcher.rotation.z = pitcherRestRotation; milkPitcher.position.set(-0.65, 1.2, -1.42);
           brewButtons.forEach((button,index) => button.position.y = buttonRestY[index]);
           portafilterHandles.forEach((handle,index) => { handle.rotation.x = handleRestX[index]; handle.position.y = handleRestY[index]; });
           stationAnimation = "";
@@ -1213,6 +1221,7 @@ export default function App() {
             if (move === expected) {
               const next = latteArtStep + 1;
               setLatteArtStep(next);
+              window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: "latte-pour-" + move }));
               setLatteArtFeedback(next >= sequence.length ? "Pola selesai! Latte art berhasil dibuat." : "Gerakan tepat. Lanjutkan.");
               if (next >= sequence.length) {
                 window.dispatchEvent(new CustomEvent("barista-latte-art-pattern", { detail: latteArtPattern }));
