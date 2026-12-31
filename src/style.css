@@ -70,3 +70,13 @@ button{font:inherit}
   .inventory-item strong { font-size: 11px; }
   .stock-warning { top: 72px; }
 }
+
+.scale-card { max-width: 360px; }
+.scale-target { display: flex; align-items: center; justify-content: space-between; padding: 13px 15px; margin: 12px 0; border: 1px solid rgba(145,205,174,.35); border-radius: 10px; background: rgba(36,75,57,.28); }
+.scale-target span { font-size: 10px; letter-spacing: .12em; opacity: .7; }
+.scale-target strong { font-size: 26px; font-variant-numeric: tabular-nums; }
+.scale-target small { font-size: 12px; opacity: .75; }
+.scale-input-label { display: block; margin: 12px 0 6px; font-size: 12px; opacity: .8; }
+.scale-input { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; color: #fff; background: rgba(255,255,255,.1); font: inherit; }
+.scale-feedback { font-size: 11px; opacity: .75; }
+.scale-card .action-button:disabled { opacity: .38; cursor: not-allowed; }
