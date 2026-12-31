@@ -6,7 +6,36 @@ import { Coffee, DoorOpen, Hand, MousePointer2, RotateCcw, Settings2, Volume2, V
 
 type Target = { id: string; label: string; hint: string };
 type CustomerInfo = { id: number; name: string; order: string; status: string };
-type ActiveOrder = { id: number; name: string; order: string; step: number };
+type RecipeStep = { station: "grinder" | "counter" | "espresso"; label: string; instruction: string };
+type ActiveOrder = { id: number; name: string; order: string; step: number; steps: RecipeStep[] };
+const recipes: Record<string, RecipeStep[]> = {
+  "Es Kopi Susu": [
+    { station: "grinder", label: "GRINDER", instruction: "Giling biji kopi untuk satu shot espresso." },
+    { station: "counter", label: "AREA TAMPING", instruction: "Ratakan bubuk kopi dan lakukan tamping." },
+    { station: "espresso", label: "MESIN ESPRESSO", instruction: "Ekstrak espresso ke dalam gelas takar." },
+    { station: "counter", label: "AREA FINISHING", instruction: "Tambahkan sirup gula dan susu, lalu aduk." }
+  ],
+  "Americano": [
+    { station: "grinder", label: "GRINDER", instruction: "Giling biji kopi untuk satu shot espresso." },
+    { station: "counter", label: "AREA TAMPING", instruction: "Ratakan bubuk kopi dan lakukan tamping." },
+    { station: "espresso", label: "MESIN ESPRESSO", instruction: "Ekstrak espresso ke dalam gelas." },
+    { station: "counter", label: "AREA FINISHING", instruction: "Tambahkan air ke espresso dan siapkan penyajian." }
+  ],
+  "Cappuccino": [
+    { station: "grinder", label: "GRINDER", instruction: "Giling biji kopi untuk satu shot espresso." },
+    { station: "counter", label: "AREA TAMPING", instruction: "Ratakan bubuk kopi dan lakukan tamping." },
+    { station: "espresso", label: "MESIN ESPRESSO", instruction: "Ekstrak espresso ke dalam cangkir." },
+    { station: "counter", label: "AREA FINISHING", instruction: "Siapkan susu berbusa dan tuangkan ke espresso." }
+  ],
+  "Matcha Latte": [
+    { station: "counter", label: "AREA BARISTA", instruction: "Ambil matcha dan larutkan dengan sedikit air." },
+    { station: "counter", label: "AREA FINISHING", instruction: "Tambahkan susu dan es, lalu aduk hingga rata." }
+  ],
+  "Cokelat Dingin": [
+    { station: "counter", label: "AREA BARISTA", instruction: "Larutkan bubuk cokelat dengan sedikit air." },
+    { station: "counter", label: "AREA FINISHING", instruction: "Tambahkan susu dan es, lalu aduk hingga rata." }
+  ]
+};
 
 const targetInfo: Record<string, Target> = {
   counter: { id: "counter", label: "Meja barista", hint: "Area kerja barista. Peralatan kopi akan ditempatkan di sini." },
@@ -22,8 +51,6 @@ export default function App() {
   const [selected, setSelected] = useState<Target | null>(null);
   const [activeCustomer, setActiveCustomer] = useState<CustomerInfo | null>(null);
   const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
-  const stationForStep = ["grinder", "counter", "espresso", "counter"];
-  const stationLabel = ["GRINDER", "AREA TAMPING", "MESIN ESPRESSO", "AREA FINISHING"];
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
   const [isMuted, setIsMuted] = useState(false);
@@ -404,7 +431,7 @@ export default function App() {
         <p>Status: {activeCustomer.status === "queue" ? "Menunggu dilayani" : activeCustomer.status === "preparing" ? "Pesanan sedang dibuat" : "Sedang beraktivitas"}</p>
         {activeCustomer.status === "queue" && <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-accept-order", { detail: activeCustomer.id }));
-          setActiveOrder({ id: activeCustomer.id, name: activeCustomer.name, order: activeCustomer.order, step: 0 });
+          setActiveOrder({ id: activeCustomer.id, name: activeCustomer.name, order: activeCustomer.order, step: 0, steps: recipes[activeCustomer.order] ?? recipes["Americano"] });
           setHint("Pesanan diterima. Selesaikan proses racik sebelum diserahkan.");
           setActiveCustomer(null);
         }}><Hand size={16} /> TERIMA PESANAN</button>}
@@ -418,9 +445,10 @@ export default function App() {
         {selected.id === "door" && <button className="action-button" onClick={() => setHint("Pintu siap dikembangkan dengan animasi buka/tutup.")}><DoorOpen size={16} /> INTERAKSI PINTU</button>}
         {(selected.id === "espresso" || selected.id === "grinder" || selected.id === "counter") && <button className="action-button" onClick={() => {
           if (!activeOrder) { setHint("Terima pesanan pelanggan terlebih dahulu untuk menggunakan peralatan."); return; }
-          const required = stationForStep[activeOrder.step];
+          const currentStep = activeOrder.steps[activeOrder.step];
+          const required = currentStep?.station;
           if (selected.id !== required) {
-            setHint("Tahap ini membutuhkan " + stationLabel[activeOrder.step] + ". Pilih area yang sesuai.");
+            setHint("Tahap ini membutuhkan " + currentStep?.label ?? "AREA BARISTA" + ". Pilih area yang sesuai.");
             return;
           }
           window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: selected.id }));
@@ -433,9 +461,9 @@ export default function App() {
         <button className="close-card" onClick={() => setActiveOrder(null)}>×</button>
         <span className="hud-label">PESANAN AKTIF · {activeOrder.name}</span>
         <h2>{activeOrder.order}</h2>
-        <p>{["Siapkan portafilter dan giling biji kopi.","Ratakan bubuk kopi lalu lakukan tamping.","Pasang portafilter dan jalankan ekstraksi espresso.","Lengkapi minuman sesuai pesanan.","Minuman siap diserahkan ke pelanggan."][activeOrder.step]}</p>
-        <div className="order-progress"><span style={{width: ((activeOrder.step + 1) / 5 * 100) + "%"}} /></div>
-        <p className="order-step">LANGKAH {activeOrder.step + 1} / 5</p>
+        <p>{(activeOrder.steps[activeOrder.step]?.instruction ?? "Minuman siap diserahkan ke pelanggan.")}</p>
+        <div className="order-progress"><span style={{width: ((activeOrder.step + 1) / (activeOrder.steps.length + 1) * 100) + "%"}} /></div>
+        <p className="order-step">LANGKAH {activeOrder.step + 1} / {activeOrder.steps.length + 1}</p>
         {activeOrder.step < 4 ? <p className="order-instruction">Gunakan: <strong>{stationLabel[activeOrder.step]}</strong>. Tutup panel ini, lalu klik peralatan di dalam kedai.</p> : <button className="action-button" onClick={() => {
           window.dispatchEvent(new CustomEvent("barista-serve-order", { detail: activeOrder.id }));
           setHint("Pesanan diserahkan. Pelanggan menuju meja.");
