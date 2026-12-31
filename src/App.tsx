@@ -1457,15 +1457,27 @@ export default function App() {
           const accurate = scaleReading.trim() !== "" && Number.isFinite(reading) && Math.abs(reading - amount) <= 0.5;
           return <>
             <p>Bahan: <strong>{ingredientNames[key]}</strong></p>
-            <div className="scale-target"><span>TARGET</span><strong>{amount} <small>{key === "milk" || key.toLowerCase().includes("syrup") || key === "water" ? "ml" : "g"}</small></strong></div>
-            <label className="scale-input-label">Angka pada timbangan</label>
-            <input className="scale-input" type="number" min="0" step="0.1" value={scaleReading} onChange={(e) => setScaleReading(e.target.value)} placeholder="Masukkan hasil timbang" />
-            <p className="scale-feedback">{accurate ? "Takaran sesuai resep." : "Sesuaikan hasil timbang dengan target resep (toleransi ±0,5)."}</p>
-            <button className="action-button" disabled={!accurate} onClick={() => {
+            <div className="scale-target"><span>TARGET RESEP</span><strong>{amount} <small>{key === "milk" || key.toLowerCase().includes("syrup") || key === "water" ? "ml" : "g"}</small></strong></div>
+            <div className="scale-live-display">
+              <span>BERAT TERBACA</span>
+              <strong>{scaleReading === "" ? "0.0" : Number(scaleReading).toFixed(1)} <small>{key === "milk" || key.toLowerCase().includes("syrup") || key === "water" ? "ml" : "g"}</small></strong>
+              <em className={accurate ? "scale-status is-ready" : "scale-status"}>{accurate ? "TAKARAN TEPAT" : Number(scaleReading || 0) > amount + 0.5 ? "TERLALU BANYAK" : "TAMBAHKAN BAHAN"}</em>
+            </div>
+            <div className="scale-controls">
+              <button type="button" onClick={() => setScaleReading(String(Math.max(0, Number(scaleReading || 0) - 1)))}>−1</button>
+              <button type="button" onClick={() => setScaleReading(String(Math.max(0, Number(scaleReading || 0) - 5)))}>−5</button>
+              <button type="button" onClick={() => setScaleReading(String(Number(scaleReading || 0) + 1))}>+1</button>
+              <button type="button" onClick={() => setScaleReading(String(Number(scaleReading || 0) + 5))}>+5</button>
+              <button type="button" onClick={() => setScaleReading(String(Number(scaleReading || 0) + 10))}>+10</button>
+            </div>
+            <button type="button" className="scale-tare" onClick={() => setScaleReading("")}><RotateCcw size={13}/> TARE / KOSONGKAN TIMBANGAN</button>
+            <p className="scale-feedback">{accurate ? "Berat sudah sesuai resep (toleransi ±0,5). Catat takaran untuk mengunci bahan." : "Tambahkan atau kurangi bahan sampai angka timbangan sama dengan target."}</p>
+            {inventory[key] < amount && <p className="scale-feedback scale-error">Stok tidak cukup. Tersedia {inventory[key]} saja, sedangkan resep membutuhkan {amount}.</p>}
+            <button className="action-button" disabled={!accurate || inventory[key] < amount} onClick={() => {
               setActiveOrder({ ...activeOrder, weighed: [...activeOrder.weighed, activeOrder.step + ":" + key] });
               setScaleReading("");
-              setHint("Takaran " + ingredientNames[key] + " berhasil dicatat.");
-            }}>CATAT HASIL TIMBANG</button>
+              setHint("Takaran " + ingredientNames[key] + " berhasil ditimbang dan dicatat.");
+            }}>KUNCI HASIL TIMBANG</button>
           </>;
         })()}
       </div>}
