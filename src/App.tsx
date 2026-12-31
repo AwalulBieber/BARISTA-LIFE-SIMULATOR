@@ -186,6 +186,30 @@ export default function App() {
       addBox("lamp", x, 3.95, -1.5, 0.55, 0.08, 0.55, mat("#f2dfb8", 0.4));
     }
 
+    // Small animated feedback props for hands-on coffee workflow.
+    const grinderRotor = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.045, 20), mat("#d6d8d4", 0.25, 0.7));
+    grinderRotor.position.set(0, 1.57, -1.69);
+    grinderRotor.visible = false;
+    scene.add(grinderRotor);
+    const machineFlow = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.28, 12), new THREE.MeshStandardMaterial({ color: "#8b5b32", roughness: 0.35 }));
+    machineFlow.position.set(-2.0, 1.19, -1.48);
+    machineFlow.visible = false;
+    scene.add(machineFlow);
+    const tamperTool = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.055, 0.19, 16), metalMat);
+    tamperTool.position.set(-0.72, 1.38, -1.7);
+    tamperTool.visible = false;
+    scene.add(tamperTool);
+    let stationAnimation = "";
+    let stationAnimationLeft = 0;
+    const handleStationAnimation = (event: Event) => {
+      stationAnimation = (event as CustomEvent<string>).detail;
+      stationAnimationLeft = 1.8;
+      grinderRotor.visible = stationAnimation === "grinder";
+      machineFlow.visible = stationAnimation === "espresso";
+      tamperTool.visible = stationAnimation === "counter";
+    };
+    window.addEventListener("barista-station-animation", handleStationAnimation);
+
     const customerSystem = createCustomerSystem(scene);
 
     const raycaster = new THREE.Raycaster();
@@ -268,6 +292,15 @@ export default function App() {
       const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
       previousTime = time;
       customerSystem.update(delta);
+      if (stationAnimationLeft > 0) {
+        stationAnimationLeft -= delta;
+        if (stationAnimation === "grinder") grinderRotor.rotation.y += delta * 32;
+        if (stationAnimation === "counter") tamperTool.position.y = 1.38 + Math.abs(Math.sin((1.8 - stationAnimationLeft) * 13)) * 0.12;
+        if (stationAnimationLeft <= 0) {
+          grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false;
+          tamperTool.position.y = 1.38; stationAnimation = "";
+        }
+      }
       const j = joystickRef.current;
       forward = (keys.has("w") ? 1 : 0) - (keys.has("s") ? 1 : 0) - j.y;
       side = (keys.has("d") ? 1 : 0) - (keys.has("a") ? 1 : 0) + j.x;
@@ -317,6 +350,7 @@ export default function App() {
       window.removeEventListener("barista-customer", handleCustomer);
       window.removeEventListener("barista-accept-order", handleAcceptOrder);
       window.removeEventListener("barista-serve-order", handleServeOrder);
+      window.removeEventListener("barista-station-animation", handleStationAnimation);
       renderer.domElement.removeEventListener("click", onCanvasClick);
       renderer.domElement.removeEventListener("touchstart", onTouchStart);
       renderer.domElement.removeEventListener("touchmove", onTouchMove);
@@ -389,6 +423,7 @@ export default function App() {
             setHint("Tahap ini membutuhkan " + stationLabel[activeOrder.step] + ". Pilih area yang sesuai.");
             return;
           }
+          window.dispatchEvent(new CustomEvent("barista-station-animation", { detail: selected.id }));
           setActiveOrder({ ...activeOrder, step: activeOrder.step + 1 });
           setHint("Tahap " + (activeOrder.step + 1) + " selesai. Lanjutkan ke tahap berikutnya.");
           setSelected(null);
