@@ -116,7 +116,7 @@ export function createCustomerSystem(scene: THREE.Scene) {
     root.userData.customerId = id;
     root.traverse((object) => { object.userData.customerId = id; });
     customers.push({
-      root, name, id, order: ["Es Kopi Susu", "Kopi Susu Gula Aren", "Vanilla Latte", "Caramel Latte", "Hazelnut Latte", "Butterscotch Latte", "Tiramisu Latte", "Mocha", "Cappuccino", "Cafe Latte", "Flat White", "Iced Latte", "Americano", "Iced Americano", "Long Black", "Matcha Latte", "Iced Chocolate", "Hot Chocolate", "Hazelnut Chocolate", "Taro Latte", "Red Velvet", "Thai Tea", "Lemon Tea", "Strawberry Milk", "Milk Tea", "Kentang Goreng", "Chicken Nugget"][Math.floor(Math.random() * 27)],
+      root, name, id, order: ["Es Kopi Susu", "Kopi Susu Gula Aren", "Vanilla Latte", "Caramel Latte", "Hazelnut Latte", "Butterscotch Latte", "Tiramisu Latte", "Mocha", "Cappuccino", "Cafe Latte", "Flat White", "Iced Latte", "Americano", "Iced Americano", "Long Black", "Matcha Latte", "Iced Chocolate", "Hot Chocolate", "Hazelnut Chocolate", "Taro Latte", "Red Velvet", "Thai Tea", "Lemon Tea", "Strawberry Milk", "Milk Tea", "Kentang Goreng", "Chicken Nugget", "Indomie Goreng", "Indomie Kuah"][Math.floor(Math.random() * 29)],
       phase: "enter",
       target: new THREE.Vector3(-0.5 + (Math.random() - 0.5) * 0.35, 0, -0.55 - customers.length * 0.55),
       speed: 0.75 + Math.random() * 0.25,
