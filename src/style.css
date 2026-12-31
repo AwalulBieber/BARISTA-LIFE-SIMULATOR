@@ -398,3 +398,18 @@ button{font:inherit}
 .business-price-row input{width:105px;min-width:0;padding:7px 8px;border:1px solid #ffffff24;border-radius:7px;background:#0e120f;color:#f1e4cb;font:inherit;text-align:right}
 .supplier-buy select{max-width:76px;padding:6px 4px;border:1px solid #ffffff24;border-radius:7px;background:#101510;color:#eee8da;font-size:9px}
 @media(max-width:700px){.business-menu-prices{max-height:28vh}.business-price-row{font-size:9px}.business-price-row input{width:88px}.supplier-buy select{max-width:64px}}
+
+
+/* Stage 5 — interior and decoration shop */
+.decoration-card{max-height:72vh;overflow:auto}
+.decoration-balance{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;margin:12px 0;border:1px solid #d8bd9140;border-radius:9px;background:#d8bd910d;color:#c9cfc4;font-size:10px}
+.decoration-balance strong{color:#f0dfc1;font-size:12px}
+.decoration-list{display:grid;gap:8px}
+.decoration-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px;border:1px solid #ffffff16;border-radius:10px;background:#ffffff07}
+.decoration-copy{display:grid;gap:4px;min-width:0}
+.decoration-copy strong{font-size:11px;color:#f1eee5}
+.decoration-copy small{font-size:9px;color:#aeb5a9}
+.decoration-copy b{font-size:10px;color:#d8bd91}
+.decoration-row button{flex:0 0 auto;min-width:75px;padding:9px 10px;border:1px solid #d8bd91;border-radius:7px;background:#d8bd91;color:#22271f;font-size:9px;font-weight:800}
+.decoration-row button:disabled{border-color:#ffffff20;background:#ffffff0b;color:#a5aa9f}
+@media(max-width:700px){.decoration-card{max-height:60vh}.decoration-row{padding:9px}.decoration-copy strong{font-size:10px}.decoration-row button{min-width:65px;padding:8px}}
