@@ -3,7 +3,7 @@ import * as THREE from "three";
 type Customer = {
   root: THREE.Group;
   name: string;
-  phase: "enter" | "queue" | "sit" | "leave";
+  phase: "enter" | "queue" | "walkToSeat" | "sit" | "leave";
   target: THREE.Vector3;
   speed: number;
   wait: number;
@@ -135,13 +135,17 @@ export function createCustomerSystem(scene: THREE.Scene) {
       const arms = c.root.userData.arms as THREE.Group[];
       c.bob += dt * 7;
       const moving = c.phase !== "sit";
-      if (c.phase === "enter" || c.phase === "walk" || c.phase === "leave") {
+      if (c.phase === "enter" || c.phase === "walkToSeat" || c.phase === "leave") {
         const diff = c.target.clone().sub(c.root.position);
         diff.y = 0;
         const distance = diff.length();
         if (distance < 0.12) {
           if (c.phase === "enter") {
             c.phase = "queue";
+            c.root.rotation.y = Math.PI;
+          } else if (c.phase === "walkToSeat") {
+            c.phase = "sit";
+            c.wait = 16 + Math.random() * 10;
             c.root.rotation.y = Math.PI;
           } else {
             scene.remove(c.root);
@@ -194,7 +198,7 @@ export function createCustomerSystem(scene: THREE.Scene) {
     acceptOrder(id: number) {
       const c = customers.find((item) => item.id === id);
       if (!c || c.phase !== "queue") return false;
-      c.phase = "sit";
+      c.phase = "walkToSeat";
       c.target = seats.find((seat) => !customers.some((other) => other !== c && other.phase === "sit" && other.target.distanceTo(seat) < 0.2))?.clone() ?? seats[0].clone();
       c.wait = 16 + Math.random() * 10;
       return true;
