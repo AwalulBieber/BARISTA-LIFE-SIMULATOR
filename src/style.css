@@ -437,3 +437,22 @@ button{font:inherit}
 .city-destination-list small{font-size:8px;color:#aab2a6}
 .city-destination-list em{font-size:9px;color:#d8bd91;font-style:normal;white-space:nowrap}
 @media(max-width:700px){.city-destination-list>button{padding:8px}.city-map-status,.city-waypoint-status{padding:8px}.city-destination-list b{font-size:9px}}
+
+
+/* Stage 8 — shop progression and achievement journal */
+.progress-level-card{margin:12px 0;padding:14px;border:1px solid #d8bd9150;border-radius:12px;background:linear-gradient(145deg,#d8bd911b,#ffffff06)}
+.progress-level-top{display:flex;align-items:center;justify-content:space-between;color:#d8bd91;font-size:9px;font-weight:900;letter-spacing:1.5px}
+.progress-level-card>strong{display:block;margin-top:9px;color:#f4ead7;font:600 19px 'Space Grotesk'}
+.progress-level-card>p{margin:5px 0 13px;font-size:10px;color:#bfc5b9}
+.progress-xp-row{display:flex;justify-content:space-between;align-items:center;gap:8px}.progress-xp-row b{font-size:11px;color:#f0dfc1}.progress-xp-row small{font-size:8px;color:#aeb5a9;text-align:right}
+.progress-level-track,.achievement-track{height:6px;overflow:hidden;border-radius:99px;background:#ffffff1c;margin-top:8px}
+.progress-level-track i,.achievement-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b99b70,#f0dfbd);transition:width .25s ease}
+.progress-next-level{display:block;margin-top:8px;color:#bfc5b9;font-size:9px}
+.progress-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+.progress-stats-grid>div{display:grid;gap:5px;padding:10px;border:1px solid #ffffff16;border-radius:9px;background:#ffffff08}
+.progress-stats-grid span{font-size:8px;color:#aeb5a9}.progress-stats-grid strong{font-size:15px;color:#f1e4cb}
+.achievement-heading{display:flex;align-items:center;gap:7px;margin:17px 0 9px;color:#d8bd91}.achievement-heading strong{font-size:9px;letter-spacing:1.4px}.achievement-heading small{margin-left:auto;font-size:8px;color:#aeb5a9}
+.achievement-list{display:grid;gap:7px}.achievement-row{display:grid;grid-template-columns:27px minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid #ffffff15;border-radius:9px;background:#ffffff06;opacity:.68}
+.achievement-row.unlocked{border-color:#d8bd9140;background:#d8bd910d;opacity:1}.achievement-icon{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#ffffff0c;color:#92998d;font-size:16px}.achievement-row.unlocked .achievement-icon{background:#d8bd9120;color:#e5cda5}
+.achievement-row>div{min-width:0;display:grid;gap:4px}.achievement-row>div strong{font-size:10px;color:#eee9de}.achievement-row>div small{font-size:8px;color:#aeb5a9}.achievement-row>b{font-size:7px;color:#cbb58e;text-align:right;max-width:68px}.achievement-track{height:4px;margin-top:3px}
+@media(max-width:700px){.progress-level-card{padding:11px}.progress-level-card>strong{font-size:17px}.progress-stats-grid>div{padding:8px}.achievement-row{padding:8px;gap:6px}.achievement-row>b{font-size:6px;max-width:56px}}
