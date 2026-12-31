@@ -198,7 +198,7 @@ export default function App() {
   const averageRating = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;
 
   const saveNow = () => {
-    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales };
+    const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds };
     try {
       localStorage.setItem("barista-life-save-slot-1", JSON.stringify(save));
       setSaveNotice("Progress tersimpan");
@@ -610,9 +610,15 @@ export default function App() {
             </>}
             {phoneTab === "social" && <>
               <span className="hud-label">MEDIA SOSIAL TOKO</span><h2>Promosi coffee shop</h2>
-              <div className="phone-post"><strong>@coffee.shop</strong><p>Ngopi santai hari ini. Mampir dan temukan menu favoritmu!</p><small>Contoh konten promosi · simulasi</small></div>
+              <div className="phone-post"><strong>@coffee.shop</strong><p>Ngopi santai hari ini. Mampir dan temukan menu favoritmu!</p><small>Posting simulasi toko</small></div>
+              <div className="phone-stat"><span>Status promosi</span><b>{promoSeconds > 0 ? promoName + " · " + Math.floor(promoSeconds / 60) + "m " + (promoSeconds % 60) + "s" : "Tidak aktif"}</b></div>
+              <div className="promo-actions">
+                <button disabled={promoSeconds > 0 || money < 50000} onClick={() => startPromotion("Promosi sosial", 50000, 1.5)}><strong>Promosi sosial</strong><small>Rp 50.000 · jangkauan pelanggan naik</small></button>
+                <button disabled={promoSeconds > 0 || money < 100000} onClick={() => startPromotion("Banner depan toko", 100000, 1.8)}><strong>Pasang banner</strong><small>Rp 100.000 · peluang kedatangan naik lebih besar</small></button>
+                <button disabled={promoSeconds > 0 || money < 35000} onClick={() => startPromotion("Sebar flyer", 35000, 1.35)}><strong>Bagikan flyer</strong><small>Rp 35.000 · promosi lokal</small></button>
+              </div>
               <div className="phone-stat"><span>Pesanan selesai</span><b>{servedCount}</b></div>
-              <p className="report-note">Fitur membuat posting, jumlah pengikut, dan dampak promosi belum aktif.</p>
+              <p className="report-note">Promosi mempercepat kedatangan pelanggan selama 3 jam waktu simulasi. Biaya masuk laporan pengeluaran.</p>
             </>}
             {phoneTab === "reviews" && <>
               <span className="hud-label">ULASAN PELANGGAN</span><h2>Reputasi toko</h2>
