@@ -81,8 +81,15 @@ export function createCityActivitySystem(scene: THREE.Scene) {
   // Two small groups add a calm public-space presence without crowding the street.
   for (let index = 0; index < 2; index++) {
     const person = makePedestrian(index + 4, true);
-    person.root.position.set(index === 0 ? -8.2 : 8.2, 0, 25 + index * 2.4);
-    person.root.rotation.y = index === 0 ? .35 : -Math.PI + .35;
+    person.root.position.set(index === 0 ? 8.0 : -4.8, 0, index === 0 ? 9.7 : 12.2);
+    person.root.rotation.y = index === 0 ? Math.PI : 0;
+    if (index === 0) {
+      person.root.position.y = -0.04;
+      person.root.children[0].position.y = .94;
+      person.root.children[1].position.y = 1.43;
+      person.legs.forEach(leg => { leg.rotation.x = -1.05; });
+      person.arms.forEach(arm => { arm.rotation.x = -.9; });
+    }
     scene.add(person.root);
     pedestrians.push(person);
   }
