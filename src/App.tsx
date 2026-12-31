@@ -201,6 +201,17 @@ export default function App() {
   };
 
   const averageRating = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;
+  const reputation = reviews.length >= 25 && averageRating >= 4.7
+    ? { name: "Favorit Kota", detail: "Toko favorit pelanggan", boost: 1.35, next: "Reputasi maksimal tercapai" }
+    : reviews.length >= 10 && averageRating >= 4.2
+      ? { name: "Terpercaya", detail: "Pelanggan mulai merekomendasikan toko", boost: 1.2, next: "Butuh 25 ulasan dan rating 4,7 untuk Favorit Kota" }
+      : reviews.length >= 4 && averageRating >= 3.5
+        ? { name: "Mulai Dikenal", detail: "Toko mulai mendapat perhatian", boost: 1.1, next: "Butuh 10 ulasan dan rating 4,2 untuk Terpercaya" }
+        : { name: "Baru Buka", detail: "Bangun reputasi lewat pelayanan dan kualitas", boost: 1, next: "Butuh 4 ulasan dengan rating 3,5 untuk Mulai Dikenal" };
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("barista-reputation-boost", { detail: reputation.boost }));
+  }, [reputation.boost]);
 
   const saveNow = () => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits };
@@ -514,7 +525,7 @@ export default function App() {
     const handleAcceptOrder = (e: Event) => customerSystem.acceptOrder((e as CustomEvent<number>).detail);
     const handleServeOrder = (e: Event) => customerSystem.serveOrder((e as CustomEvent<number>).detail);
     const handleShopStatus = (e: Event) => customerSystem.setOpen((e as CustomEvent<boolean>).detail);
-    const handlePromoBoost = (e: Event) => customerSystem.setSpawnMultiplier((e as CustomEvent<number>).detail);
+    const handlePromoBoost = (e: Event) => customerSystem.setSpawnMultiplier((e as CustomEvent<number>).detail);\n    const handleReputationBoost = (e: Event) => customerSystem.setReputationMultiplier((e as CustomEvent<number>).detail);
     const handleLoyaltyUpdate = (e: Event) => customerSystem.rememberCustomer((e as CustomEvent<string>).detail);
     Object.keys(loadedSave?.loyaltyVisits ?? {}).forEach(name => customerSystem.rememberCustomer(name));
     window.addEventListener("barista-target", handleTarget);
@@ -522,8 +533,8 @@ export default function App() {
     window.addEventListener("barista-accept-order", handleAcceptOrder);
     window.addEventListener("barista-serve-order", handleServeOrder);
     window.addEventListener("barista-shop-status", handleShopStatus);
-    window.addEventListener("barista-promo-boost", handlePromoBoost);
-    window.addEventListener("barista-loyalty-update", handleLoyaltyUpdate);
+    window.addEventListener("barista-promo-boost", handlePromoBoost);\n    window.addEventListener("barista-reputation-boost", handleReputationBoost);
+    window.addEventListener("barista-loyalty-update", handleLoyaltyUpdate);\n    customerSystem.setReputationMultiplier(reputation.boost);
     if (promoSeconds > 0) {
       const initialBoost = promoName === "Banner depan toko" ? 1.8 : promoName === "Promosi sosial" ? 1.5 : 1.35;
       customerSystem.setSpawnMultiplier(initialBoost);
@@ -540,7 +551,7 @@ export default function App() {
       window.removeEventListener("barista-accept-order", handleAcceptOrder);
       window.removeEventListener("barista-serve-order", handleServeOrder);
       window.removeEventListener("barista-shop-status", handleShopStatus);
-      window.removeEventListener("barista-promo-boost", handlePromoBoost);
+      window.removeEventListener("barista-promo-boost", handlePromoBoost);\n      window.removeEventListener("barista-reputation-boost", handleReputationBoost);
       window.removeEventListener("barista-loyalty-update", handleLoyaltyUpdate);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
       renderer.domElement.removeEventListener("click", onCanvasClick);
@@ -641,6 +652,14 @@ export default function App() {
               <div className="phone-balance"><small>Rating rata-rata · {reviews.length} ulasan</small><strong>{reviews.length ? averageRating.toFixed(1) + " / 5 ★" : "Belum ada rating"}</strong></div>
               <div className="phone-stat"><span>Pesanan selesai</span><b>{servedCount}</b></div>
               <div className="phone-stat"><span>Ulasan tercatat</span><b>{reviews.length}</b></div>
+              <div className="reputation-card">
+                <span>LEVEL REPUTASI</span>
+                <strong>{reputation.name}</strong>
+                <p>{reputation.detail}</p>
+                <div className="reputation-track"><i style={{ width: `${Math.min(100, reviews.length >= 25 ? 100 : reviews.length >= 10 ? reviews.length / 25 * 100 : reviews.length >= 4 ? reviews.length / 10 * 100 : reviews.length / 4 * 100)}%` }} /></div>
+                <small>{reputation.next}</small>
+              </div>
+              <div className="phone-stat"><span>Dampak reputasi</span><b>+{Math.round((reputation.boost - 1) * 100)}% peluang kedatangan</b></div>
               <div className="phone-stat"><span>Pelanggan langganan</span><b>{Object.values(loyaltyVisits).filter(count => count >= 2).length}</b></div>
               <div className="loyalty-summary"><strong>PROGRAM LOYALITAS</strong><p>Pelanggan yang sudah berkunjung minimal 2 kali masuk daftar langganan.</p></div>
               {Object.entries(loyaltyVisits).filter(([, count]) => count >= 2).sort((a,b) => b[1]-a[1]).slice(0, 8).map(([name, count]) => <div className="phone-stat" key={name}><span>★ {name}</span><b>{count} kunjungan</b></div>)}
