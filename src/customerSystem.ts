@@ -127,7 +127,7 @@ export function createCustomerSystem(scene: THREE.Scene) {
   let cityEventMultiplier = 1;
   const returningNames: string[] = [];
   let serial = 0;
-  const seats = [new THREE.Vector3(2.35, 0, -1), new THREE.Vector3(4.0, 0, -1), new THREE.Vector3(3.15, 0, -1.85)];
+  const seats = [new THREE.Vector3(2.15, 0, 2.45), new THREE.Vector3(3.95, 0, 2.45), new THREE.Vector3(3.05, 0, 1.55)];
   const clock = new THREE.Clock();
 
   function spawn() {
@@ -143,7 +143,7 @@ export function createCustomerSystem(scene: THREE.Scene) {
     model.root.traverse((object) => { object.userData.customerId = id; });
     customers.push({
       ...model, name, id, order: orders[Math.floor(Math.random() * orders.length)],
-      phase: "enter", target: new THREE.Vector3(-0.5 + (Math.random() - 0.5) * 0.35, 0, -0.55 - customers.length * 0.55),
+      phase: "enter", target: new THREE.Vector3(1.85 + customers.length * 0.45, 0, 4.25 - customers.length * 0.48),
       speed: 0.75 + Math.random() * 0.25, wait: 0, bob: Math.random() * Math.PI * 2, activityTimer: 2 + Math.random() * 3, activity: "look"
     });
   }
