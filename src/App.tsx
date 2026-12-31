@@ -1028,6 +1028,26 @@ export default function App() {
     machineFlow.position.set(-2.0, 1.19, -1.48);
     machineFlow.visible = false;
     scene.add(machineFlow);
+    const espressoFlowMaterial = machineFlow.material as THREE.MeshStandardMaterial;
+    const milkPourStream = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.025, 0.34, 10),
+      new THREE.MeshBasicMaterial({ color: "#e8d7b6", transparent: true, opacity: 0.78 })
+    );
+    milkPourStream.position.set(-0.38, 1.37, -1.42);
+    milkPourStream.visible = false;
+    scene.add(milkPourStream);
+    const finishRings = new THREE.Group();
+    for (let ringIndex = 0; ringIndex < 3; ringIndex++) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.22 + ringIndex * 0.07, 0.008, 6, 28),
+        new THREE.MeshBasicMaterial({ color: "#ead8b8", transparent: true, opacity: 0.55 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      finishRings.add(ring);
+    }
+    finishRings.position.set(-0.2, 1.42, -1.42);
+    finishRings.visible = false;
+    scene.add(finishRings);
     const tamperTool = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.055, 0.19, 16), metalMat);
     tamperTool.position.set(-0.72, 1.38, -1.7);
     tamperTool.visible = false;
@@ -1133,6 +1153,8 @@ export default function App() {
       if (toastLeftRef) toastLeftRef.visible = stationAnimation === "toast";
       if (toastRightRef) toastRightRef.visible = stationAnimation === "toast";
       machineFlow.visible = stationAnimation === "espresso";
+      milkPourStream.visible = stationAnimation.startsWith("latte-pour-");
+      finishRings.visible = stationAnimation === "latte-art";
       tamperTool.visible = stationAnimation === "tamping";
       milkPitcher.visible = stationAnimation === "finish" || stationAnimation === "steam" || stationAnimation.startsWith("latte-pour-");
       steamVapor.visible = stationAnimation === "steam";
@@ -1275,6 +1297,10 @@ export default function App() {
         if (stationAnimation === "espresso") {
           brewButtons.forEach((button,index) => { button.position.y = buttonRestY[index] - actionTap * 0.025; });
           portafilterHandles.forEach((handle,index) => { handle.rotation.x = actionTap * 0.12; handle.position.y = handleRestY[index] + actionTap * 0.025; });
+          machineFlow.scale.y = 0.82 + Math.sin(actionProgress * Math.PI * 10) * 0.16;
+          machineFlow.material = espressoFlowMaterial;
+          espressoFlowMaterial.opacity = 0.78 + Math.sin(actionProgress * Math.PI * 8) * 0.12;
+          espressoFlowMaterial.transparent = true;
         }
         if (stationAnimation === "tamping") {
           tamperTool.position.y = 1.38 + Math.abs(Math.sin(actionProgress * Math.PI * 4)) * 0.12;
@@ -1288,6 +1314,12 @@ export default function App() {
           milkPitcher.rotation.z = pitcherRestRotation + Math.sin(actionProgress * Math.PI * 4) * 0.055;
           milkPitcher.position.y = 1.2 + Math.sin(actionProgress * Math.PI * 6) * 0.012;
           steamVapor.scale.setScalar(0.75 + Math.abs(Math.sin(actionProgress * Math.PI * 5)) * 0.45);
+          steamVapor.children.forEach((puff, index) => {
+            puff.position.y = 0.2 + ((actionProgress * 0.7 + index * 0.19) % 1) * 0.2;
+            puff.position.x = (index - 1.5) * 0.045 + Math.sin(actionProgress * 9 + index) * 0.018;
+            const material = (puff as THREE.Mesh).material as THREE.MeshBasicMaterial;
+            material.opacity = 0.12 + (1 - ((actionProgress * 0.7 + index * 0.19) % 1)) * 0.24;
+          });
         }
         if (stationAnimation.startsWith("latte-pour-")) {
           const direction = stationAnimation.replace("latte-pour-", "");
@@ -1296,6 +1328,11 @@ export default function App() {
           milkPitcher.position.x = -0.65 + shift * Math.sin(actionProgress * Math.PI);
           milkPitcher.position.y = 1.2 + lift * Math.sin(actionProgress * Math.PI);
           milkPitcher.rotation.z = pitcherRestRotation - 0.38 * Math.sin(actionProgress * Math.PI);
+          milkPourStream.position.x = -0.38 + shift * 0.55;
+          milkPourStream.position.y = 1.36 + lift * 0.45;
+          milkPourStream.scale.y = 0.72 + Math.sin(actionProgress * Math.PI) * 0.42;
+          milkPourStream.rotation.z = shift * 0.45;
+          (milkPourStream.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(actionProgress * Math.PI) * 0.5;
         }
         if (stationAnimation === "fry") {
           fryerBasket.position.y = 1.62 + Math.abs(Math.sin(actionProgress * Math.PI * 3)) * 0.16;
@@ -1314,9 +1351,17 @@ export default function App() {
         if (stationAnimation === "latte-art") {
           latteArt.scale.setScalar(0.82 + Math.min(1, actionProgress * 2) * 0.18);
           latteArt.rotation.y = Math.sin(actionProgress * Math.PI) * 0.08;
+          finishRings.children.forEach((ring, index) => {
+            const pulse = (actionProgress * 1.5 + index * 0.22) % 1;
+            ring.scale.setScalar(0.65 + pulse * 0.8);
+            ((ring as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (1 - pulse) * 0.48;
+          });
         }
         if (stationAnimationLeft <= 0) {
-          grinderRotor.visible = false; machineFlow.visible = false; tamperTool.visible = false; milkPitcher.visible = false; steamVapor.visible = false; latteArt.visible = false; fryerBasket.visible = false;
+          grinderRotor.visible = false; machineFlow.visible = false; milkPourStream.visible = false; finishRings.visible = false; tamperTool.visible = false; milkPitcher.visible = false; steamVapor.visible = false; latteArt.visible = false; fryerBasket.visible = false;
+          machineFlow.scale.y = 1; espressoFlowMaterial.opacity = 1;
+          milkPourStream.scale.y = 1; milkPourStream.position.set(-0.38, 1.37, -1.42); milkPourStream.rotation.set(0, 0, 0);
+          finishRings.children.forEach(ring => { ring.scale.setScalar(1); ((ring as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.55; });
           if (toastLeftRef) toastLeftRef.visible = false; if (toastRightRef) toastRightRef.visible = false; if (toasterLeverRef) toasterLeverRef.position.y = 1.48;
           if (stoveFlameRef) stoveFlameRef.visible = false; if (cookingPotRef) cookingPotRef.visible = false; if (potWaterRef) potWaterRef.visible = false;
           latteArt.scale.setScalar(1); latteArt.rotation.y = 0;
