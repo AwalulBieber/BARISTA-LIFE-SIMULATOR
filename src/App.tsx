@@ -1206,7 +1206,7 @@ export default function App() {
     addCylinder("gooseneck-kettle-body", -2.05, 1.49, -1.92, .205, .18, .34, kettleSteel, "counter");
     addCylinder("gooseneck-kettle-base", -2.05, 1.315, -1.92, .19, .19, .035, darkMat, "counter");
     addCylinder("gooseneck-kettle-lid", -2.05, 1.675, -1.92, .18, .18, .035, metalMat, "counter");
-    addSphere("kettle-lid-knob", -2.05, 1.725, -1.92, .045, pitcherDark, "counter");
+    addCylinder("kettle-lid-knob", -2.05, 1.725, -1.92, .045, .045, .045, pitcherDark, "counter");
     const kettleHandle = new THREE.Mesh(new THREE.TorusGeometry(.145, .026, 8, 22, Math.PI * 1.55), pitcherDark);
     kettleHandle.position.set(-1.83, 1.51, -1.92);
     kettleHandle.rotation.z = Math.PI / 2;
