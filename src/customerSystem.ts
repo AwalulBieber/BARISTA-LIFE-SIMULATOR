@@ -98,13 +98,15 @@ export function createCustomerSystem(scene: THREE.Scene) {
   const customers: Customer[] = [];
   let spawnTimer = 3;
   let shopOpen = true;
+  let spawnMultiplier = 1;
+  const returningNames: string[] = [];
   let serial = 0;
   const seats = [new THREE.Vector3(2.35, 0, -1), new THREE.Vector3(4.0, 0, -1), new THREE.Vector3(3.15, 0, -1.85)];
   const clock = new THREE.Clock();
 
   function spawn() {
     if (customers.length >= 5) return;
-    const name = firstNames[Math.floor(Math.random() * firstNames.length)] + " " + lastNames[Math.floor(Math.random() * lastNames.length)];
+    const name = returningNames.length > 0 && Math.random() < 0.35 ? returningNames[Math.floor(Math.random() * returningNames.length)] : firstNames[Math.floor(Math.random() * firstNames.length)] + " " + lastNames[Math.floor(Math.random() * lastNames.length)];
     const root = makeCustomer(name, serial++);
     root.position.set(2.85 + (Math.random() - 0.5) * 0.6, 0, 5.25);
     scene.add(root);
@@ -189,7 +191,14 @@ export function createCustomerSystem(scene: THREE.Scene) {
 
   return {
     update,
-    setSpawnMultiplier(value: number) {\n      spawnMultiplier = Math.max(1, Math.min(2.5, value));\n      spawnTimer = Math.min(spawnTimer, 2);\n    },\n    setOpen(value: boolean) {
+    rememberCustomer(name: string) {
+      if (name && !returningNames.includes(name)) returningNames.push(name);
+    },
+    setSpawnMultiplier(value: number) {
+      spawnMultiplier = Math.max(1, Math.min(2.5, value));
+      spawnTimer = Math.min(spawnTimer, 2);
+    },
+    setOpen(value: boolean) {
       shopOpen = value;
       if (value) spawnTimer = Math.min(spawnTimer, 2);
     },
