@@ -3,7 +3,7 @@ import * as THREE from "three";
 type Customer = {
   root: THREE.Group;
   name: string;
-  phase: "enter" | "queue" | "walkToSeat" | "sit" | "leave";
+  phase: "enter" | "queue" | "preparing" | "walkToSeat" | "sit" | "leave";
   target: THREE.Vector3;
   speed: number;
   wait: number;
@@ -198,6 +198,12 @@ export function createCustomerSystem(scene: THREE.Scene) {
     acceptOrder(id: number) {
       const c = customers.find((item) => item.id === id);
       if (!c || c.phase !== "queue") return false;
+      c.phase = "preparing";
+      return true;
+    },
+    serveOrder(id: number) {
+      const c = customers.find((item) => item.id === id);
+      if (!c || c.phase !== "preparing") return false;
       c.phase = "walkToSeat";
       c.target = seats.find((seat) => !customers.some((other) => other !== c && other.phase === "sit" && other.target.distanceTo(seat) < 0.2))?.clone() ?? seats[0].clone();
       c.wait = 16 + Math.random() * 10;
