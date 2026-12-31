@@ -86,6 +86,12 @@ const targetInfo: Record<string, Target> = {
 };
 
 type Review = { id: number; customer: string; menu: string; rating: number; comment: string; day: number };
+type GameSettings = { graphicsPreset: "Low" | "Medium" | "High" | "Ultra"; cameraSensitivity: number; moveSpeed: number; showCrosshair: boolean; autosaveEnabled: boolean; gameSpeed: number; gameLanguage: "Indonesia" | "English"; isMuted: boolean };
+const defaultSettings: GameSettings = { graphicsPreset: "Medium", cameraSensitivity: 1, moveSpeed: 1, showCrosshair: true, autosaveEnabled: true, gameSpeed: 1, gameLanguage: "Indonesia", isMuted: false };
+function readSettings(): GameSettings {
+  try { const raw = localStorage.getItem("barista-life-settings"); return raw ? { ...defaultSettings, ...JSON.parse(raw) } : defaultSettings; }
+  catch { return defaultSettings; }
+}
 type GameSave = { version: 1; inventory: Record<IngredientKey, number>; money: number; openingTime: string; closingTime: string; equipmentCondition: number; dayNumber: number; gameMinute: number; revenue: number; expenses: number; servedCount: number; menuSales: Record<string, number>; reviews?: Review[]; promoName?: string; promoSeconds?: number; loyaltyVisits?: Record<string, number>; cityEvent?: string; cityEventMultiplier?: number; weather?: "Cerah" | "Mendung" | "Hujan" };
 
 function readGameSave(slot = 1): GameSave | null {
@@ -100,16 +106,17 @@ function readGameSave(slot = 1): GameSave | null {
 
 export default function App() {
   const [loadedSave] = useState<GameSave | null>(() => readGameSave(1));
+  const [settingsLoaded] = useState<GameSettings>(() => readSettings());
   const [mainMenuOpen, setMainMenuOpen] = useState(true);
   const [mainSettingsOpen, setMainSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"audio" | "graphics" | "controls" | "display" | "gameplay" | "language" | "about">("audio");
-  const [graphicsPreset, setGraphicsPreset] = useState<"Low" | "Medium" | "High" | "Ultra">("Medium");
-  const [cameraSensitivity, setCameraSensitivity] = useState(1);
-  const [moveSpeed, setMoveSpeed] = useState(1);
-  const [showCrosshair, setShowCrosshair] = useState(true);
-  const [autosaveEnabled, setAutosaveEnabled] = useState(true);
-  const [gameSpeed, setGameSpeed] = useState(1);
-  const [gameLanguage, setGameLanguage] = useState<"Indonesia" | "English">("Indonesia");
+  const [graphicsPreset, setGraphicsPreset] = useState<GameSettings["graphicsPreset"]>(settingsLoaded.graphicsPreset);
+  const [cameraSensitivity, setCameraSensitivity] = useState(settingsLoaded.cameraSensitivity);
+  const [moveSpeed, setMoveSpeed] = useState(settingsLoaded.moveSpeed);
+  const [showCrosshair, setShowCrosshair] = useState(settingsLoaded.showCrosshair);
+  const [autosaveEnabled, setAutosaveEnabled] = useState(settingsLoaded.autosaveEnabled);
+  const [gameSpeed, setGameSpeed] = useState(settingsLoaded.gameSpeed);
+  const [gameLanguage, setGameLanguage] = useState<GameSettings["gameLanguage"]>(settingsLoaded.gameLanguage);
   const [activeSaveSlot, setActiveSaveSlot] = useState(1);
   const [saveSlotsOpen, setSaveSlotsOpen] = useState(false);
   const mountRef = useRef<HTMLDivElement>(null);
@@ -148,7 +155,7 @@ export default function App() {
   const [scaleReading, setScaleReading] = useState("");
   const [hint, setHint] = useState("Jelajahi ruko dan sentuh objek untuk berinteraksi.");
   const [joystick, setJoystick] = useState({ x: 0, y: 0 });
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(settingsLoaded.isMuted);
   const [freeLook, setFreeLook] = useState(false);
   const joystickRef = useRef({ x: 0, y: 0 });
   const freeLookRef = useRef(false);
@@ -167,7 +174,17 @@ export default function App() {
   useEffect(() => {
     const timer = window.setInterval(() => setGameMinute(value => (value + gameSpeed) % 1440), 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [gameSpeed]);
+
+  useEffect(() => {
+    cameraSensitivityRef.current = cameraSensitivity;
+    moveSpeedRef.current = moveSpeed;
+  }, [cameraSensitivity, moveSpeed]);
+
+  useEffect(() => {
+    const settings: GameSettings = { graphicsPreset, cameraSensitivity, moveSpeed, showCrosshair, autosaveEnabled, gameSpeed, gameLanguage, isMuted };
+    try { localStorage.setItem("barista-life-settings", JSON.stringify(settings)); } catch { /* Browser storage may be unavailable. */ }
+  }, [graphicsPreset, cameraSensitivity, moveSpeed, showCrosshair, autosaveEnabled, gameSpeed, gameLanguage, isMuted]);
 
   useEffect(() => {
     const toMinutes = (value: string) => {
@@ -204,6 +221,7 @@ export default function App() {
 
   useEffect(() => {
     const save: GameSave = { version: 1, inventory, money, openingTime, closingTime, equipmentCondition, dayNumber, gameMinute, revenue, expenses, servedCount, menuSales, reviews, promoName, promoSeconds, loyaltyVisits, cityEvent, cityEventMultiplier, weather };
+    if (!autosaveEnabled) return;
     try {
       localStorage.setItem(`barista-life-save-slot-${activeSaveSlot}`, JSON.stringify(save));
       setSaveNotice("Autosave aktif");
@@ -351,7 +369,15 @@ export default function App() {
     camera.rotation.order = "YXZ";
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
+    const applyGraphics = (preset: "Low" | "Medium" | "High" | "Ultra") => {
+      const pixelRatio = preset === "Low" ? 0.75 : preset === "Medium" ? 1 : preset === "High" ? 1.35 : 1.7;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, pixelRatio));
+      renderer.shadowMap.enabled = preset !== "Low";
+      renderer.shadowMap.type = preset === "Ultra" ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+    };
+    const handleGraphics = (event: Event) => applyGraphics((event as CustomEvent<"Low" | "Medium" | "High" | "Ultra">).detail);
+    window.addEventListener("barista-graphics", handleGraphics);
+    applyGraphics(graphicsPreset);
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -697,6 +723,7 @@ export default function App() {
       window.removeEventListener("barista-city-event-boost", handleCityEventBoost);
       window.removeEventListener("barista-city-weather", applyWeather);
       window.removeEventListener("barista-day-cycle", applyDayCycle);
+      window.removeEventListener("barista-graphics", handleGraphics);
       window.removeEventListener("barista-loyalty-update", handleLoyaltyUpdate);
       window.removeEventListener("barista-station-animation", handleStationAnimation);
       renderer.domElement.removeEventListener("click", onCanvasClick);
