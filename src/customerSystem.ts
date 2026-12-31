@@ -11,6 +11,7 @@ type Customer = {
   id: number;
   order: string;
   activityTimer: number;
+  activity: "phone" | "drink" | "look";
   phone: THREE.Group;
   cup: THREE.Group;
   torso: THREE.Mesh;
@@ -143,7 +144,7 @@ export function createCustomerSystem(scene: THREE.Scene) {
     customers.push({
       ...model, name, id, order: orders[Math.floor(Math.random() * orders.length)],
       phase: "enter", target: new THREE.Vector3(-0.5 + (Math.random() - 0.5) * 0.35, 0, -0.55 - customers.length * 0.55),
-      speed: 0.75 + Math.random() * 0.25, wait: 0, bob: Math.random() * Math.PI * 2, activityTimer: 2 + Math.random() * 3
+      speed: 0.75 + Math.random() * 0.25, wait: 0, bob: Math.random() * Math.PI * 2, activityTimer: 2 + Math.random() * 3, activity: "look"
     });
   }
 
@@ -174,6 +175,7 @@ export function createCustomerSystem(scene: THREE.Scene) {
             c.phase = "sit";
             c.wait = 16 + Math.random() * 10;
             c.activityTimer = 1.5 + Math.random() * 2.5;
+            c.activity = "drink";
             c.root.rotation.y = Math.PI;
             c.torso.position.y = 0.94;
             c.head.position.y = 1.43;
@@ -210,15 +212,34 @@ export function createCustomerSystem(scene: THREE.Scene) {
         c.wait -= dt;
         c.activityTimer -= dt;
         if (c.activityTimer <= 0) {
-          c.phone.visible = !c.phone.visible;
-          c.arms[0].rotation.x = c.phone.visible ? -1.3 : -0.9;
-          c.arms[1].rotation.x = c.phone.visible ? -1.3 : -0.9;
-          c.activityTimer = 2 + Math.random() * 3.5;
+          const activities = ["drink", "phone", "look"].filter(item => item !== c.activity);
+          c.activity = activities[Math.floor(Math.random() * activities.length)] as "drink" | "phone" | "look";
+          c.phone.visible = c.activity === "phone";
+          c.cup.visible = c.activity !== "phone";
+          if (c.activity === "drink") {
+            c.arms[0].rotation.x = -1.35;
+            c.arms[1].rotation.x = -1.35;
+            c.cup.position.set(0.24, 1.23, 0.24);
+            c.head.rotation.x = -0.12;
+          } else if (c.activity === "phone") {
+            c.arms[0].rotation.x = -1.2;
+            c.arms[1].rotation.x = -1.2;
+            c.cup.position.set(0.28, 0.86, 0.18);
+            c.head.rotation.x = 0.08;
+          } else {
+            c.arms[0].rotation.x = -0.85;
+            c.arms[1].rotation.x = -0.85;
+            c.cup.position.set(0.28, 0.86, 0.18);
+            c.head.rotation.x = Math.sin(c.bob * 0.3) * 0.08;
+          }
+          c.activityTimer = 2.5 + Math.random() * 3.5;
         }
         if (c.wait <= 0) {
           c.phase = "leave";
           c.phone.visible = false;
           c.cup.visible = false;
+          c.head.rotation.x = 0;
+          c.cup.position.set(0.28, 0.86, 0.18);
           c.torso.position.y = 1.15;
           c.head.position.y = 1.65;
           c.legs.forEach(leg => { leg.rotation.x = 0; });
