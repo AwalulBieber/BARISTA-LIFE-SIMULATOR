@@ -98,7 +98,8 @@ export function createCustomerSystem(scene: THREE.Scene) {
   const customers: Customer[] = [];
   let spawnTimer = 3;
   let shopOpen = true;
-  let spawnMultiplier = 1;\n  let reputationMultiplier = 1;
+  let spawnMultiplier = 1;
+  let reputationMultiplier = 1;
   const returningNames: string[] = [];
   let serial = 0;
   const seats = [new THREE.Vector3(2.35, 0, -1), new THREE.Vector3(4.0, 0, -1), new THREE.Vector3(3.15, 0, -1.85)];
@@ -194,7 +195,11 @@ export function createCustomerSystem(scene: THREE.Scene) {
     rememberCustomer(name: string) {
       if (name && !returningNames.includes(name)) returningNames.push(name);
     },
-    setReputationMultiplier(value: number) {\n      reputationMultiplier = Math.max(1, Math.min(1.5, value));\n      spawnTimer = Math.min(spawnTimer, 2);\n    },\n    setSpawnMultiplier(value: number) {
+    setReputationMultiplier(value: number) {
+      reputationMultiplier = Math.max(1, Math.min(1.5, value));
+      spawnTimer = Math.min(spawnTimer, 2);
+    },
+    setSpawnMultiplier(value: number) {
       spawnMultiplier = Math.max(1, Math.min(2.5, value));
       spawnTimer = Math.min(spawnTimer, 2);
     },
