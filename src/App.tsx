@@ -1131,6 +1131,46 @@ export default function App() {
     addRounded("grinder-chute", 0, 1.34, -1.72, .18, .12, .16, .025, darkMat, "grinder");
     addRounded("grinder-portafilter-fork", 0, 1.27, -1.62, .3, .035, .12, .012, metalMat, "grinder");
     addCylinder("grinder-dose-dial", .22, 1.58, -1.73, .055, .055, .045, metalMat, "grinder");
+    // Grinder calibration details: stepped collar, grind-size marks and side adjuster.
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI * 2 / 16;
+      const tick = addBox("grinder-adjustment-tick", Math.cos(angle) * .224, 1.76, -2.0 + Math.sin(angle) * .224, .025, .018, .012, mat("#e1e4df"), "grinder");
+      tick.rotation.y = -angle;
+    }
+    addCylinder("grinder-adjustment-lock", .245, 1.76, -2.0, .045, .045, .055, darkMat, "grinder");
+    addCylinder("grinder-adjustment-grip", .278, 1.76, -2.0, .025, .025, .035, mat("#d9b77e"), "grinder");
+    addRounded("grinder-dose-display", .0, 1.64, -1.735, .19, .045, .018, .008, mat("#151a18"), "grinder");
+    addBox("grinder-dose-digit", 0, 1.645, -1.722, .075, .012, .006, mat("#a9d5ad"), "grinder");
+    // WDT distribution tool with fine needles and a weighted holder.
+    addCylinder("wdt-tool-stand", 1.12, 1.315, -1.58, .105, .105, .045, darkMat, "counter");
+    addCylinder("wdt-tool-handle", 1.12, 1.48, -1.58, .045, .055, .29, mat("#4b3327"), "counter");
+    addCylinder("wdt-tool-cap", 1.12, 1.635, -1.58, .06, .06, .035, metalMat, "counter");
+    for (let i = 0; i < 7; i++) {
+      const angle = i * Math.PI * 2 / 7;
+      const needle = addBox("wdt-needle", 1.12 + Math.cos(angle) * .055, 1.335, -1.58 + Math.sin(angle) * .055, .006, .19, .006, metalMat, "counter");
+      needle.rotation.z = Math.cos(angle) * .18;
+      needle.rotation.x = Math.sin(angle) * .18;
+    }
+    // Espresso distributor: knurled adjustment ring and flat polished base.
+    addCylinder("coffee-distributor-base", 1.55, 1.39, -1.58, .105, .105, .045, metalMat, "counter");
+    addCylinder("coffee-distributor-body", 1.55, 1.49, -1.58, .085, .085, .16, pitcherDark, "counter");
+    addCylinder("coffee-distributor-top", 1.55, 1.585, -1.58, .105, .105, .045, mat("#c4cbc6", .55, .38), "counter");
+    for (let i = 0; i < 12; i++) {
+      const angle = i * Math.PI * 2 / 12;
+      const grip = addBox("distributor-knurl", 1.55 + Math.cos(angle) * .088, 1.49, -1.58 + Math.sin(angle) * .088, .018, .105, .018, metalMat, "counter");
+      grip.rotation.y = -angle;
+    }
+    // Puck screen and spare fine mesh discs stored flat beside the distributor.
+    for (let layer = 0; layer < 2; layer++) {
+      const y = 1.34 + layer * .035;
+      addCylinder("puck-screen-disc", 1.92, y, -1.58, .085, .085, .012, metalMat, "counter");
+      addCylinder("puck-screen-center", 1.92, y + .008, -1.58, .018, .018, .004, mat("#59615d"), "counter");
+      for (let i = 0; i < 8; i++) {
+        const angle = i * Math.PI / 4;
+        addCylinder("puck-screen-perforation", 1.92 + Math.cos(angle) * .052, y + .009, -1.58 + Math.sin(angle) * .052, .006, .006, .004, darkMat, "counter");
+      }
+    }
+
     // Barista hand tools: stainless milk pitcher, calibrated tamper and knock box.
     const pitcherSteel = mat("#b9c1bd", .82, .22);
     const pitcherDark = mat("#252b29", .42, .28);
