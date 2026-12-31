@@ -1479,7 +1479,8 @@ export default function App() {
             {inventory[key] < amount && <p className="scale-feedback scale-error">Stok tidak cukup. Tersedia {inventory[key]} saja, sedangkan resep membutuhkan {amount}.</p>}
             <button className="action-button" disabled={!accurate || inventory[key] < amount} onClick={() => {
               const deviation = Math.abs(reading - amount);
-              const stepQuality = Math.max(70, Math.round(100 - deviation * 40));\n              setActiveOrder({ ...activeOrder, weighed: [...activeOrder.weighed, activeOrder.step + ":" + key], qualityScore: Math.min(activeOrder.qualityScore, stepQuality) });
+              const stepQuality = Math.max(70, Math.round(100 - deviation * 40));
+              setActiveOrder({ ...activeOrder, weighed: [...activeOrder.weighed, activeOrder.step + ":" + key], qualityScore: Math.min(activeOrder.qualityScore, stepQuality) });
               setScaleReading("");
               setHint("Takaran " + ingredientNames[key] + " berhasil ditimbang dan dicatat.");
             }}>KUNCI HASIL TIMBANG</button>
