@@ -122,3 +122,32 @@ button{font:inherit}
 .operations-card{z-index:22}
 .operations-card .action-button{margin-top:9px}
 .operations-card .action-button:disabled{opacity:.4;cursor:not-allowed}
+
+.phone-launch{margin-left:2px}
+.phone-overlay{position:absolute;z-index:30;inset:0;display:grid;place-items:center;background:rgba(8,10,9,.52);backdrop-filter:blur(5px);pointer-events:auto}
+.phone-device{position:relative;width:min(360px,calc(100vw - 32px));height:min(690px,calc(100vh - 36px));min-height:460px;padding:23px 19px 15px;border:5px solid #555b54;border-radius:34px;background:#171b18;box-shadow:0 28px 90px #0009;display:flex;flex-direction:column;overflow:hidden}
+.phone-notch{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:82px;height:13px;border-radius:0 0 10px 10px;background:#070807}
+.phone-head{display:flex;align-items:center;justify-content:space-between;margin:7px 0 18px}
+.phone-head strong{display:block;margin-top:4px;font:700 14px 'Space Grotesk';letter-spacing:1px}
+.phone-close{border:0;background:#ffffff12;color:white;width:32px;height:32px;border-radius:50%;font-size:22px}
+.phone-greeting{padding:17px;border-radius:15px;background:linear-gradient(135deg,#333b32,#20251f);margin-bottom:15px}
+.phone-greeting>span{font-size:9px;letter-spacing:1.4px;color:#d6c4a4}
+.phone-greeting h2,.phone-page h2{font:600 21px 'Space Grotesk';margin:8px 0 4px}
+.phone-greeting p{font-size:11px;color:#c7c9c1;margin:0}
+.phone-app-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:auto;padding:2px 1px 10px}
+.phone-app-grid button{min-height:105px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:13px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff0a;color:#f7f5ef;text-align:left}
+.phone-app-grid svg{width:21px;height:21px;color:#e2d2b7}
+.phone-app-grid strong{font-size:12px}.phone-app-grid small{font-size:9px;color:#b9bdb3}
+.phone-page{flex:1;overflow:auto;padding:2px 1px 12px}
+.phone-back{border:0;background:transparent;color:#d9c7a6;font-size:9px;font-weight:800;letter-spacing:1px;padding:7px 0 15px}
+.phone-balance{display:flex;flex-direction:column;gap:8px;padding:16px;margin:13px 0;border:1px solid #ffffff1d;border-radius:12px;background:#ffffff0b}
+.phone-balance small{font-size:10px;color:#c0c3b9}.phone-balance strong{font:600 21px 'Space Grotesk';font-variant-numeric:tabular-nums}
+.phone-stat{display:flex;justify-content:space-between;gap:10px;padding:12px 2px;border-bottom:1px solid #ffffff19;font-size:10px;color:#c5c8bd}
+.phone-stat b{font-size:11px;color:#f5f2e9;text-align:right}
+.phone-post{margin:13px 0;padding:14px;border:1px solid #ffffff1c;border-radius:12px;background:#ffffff09}
+.phone-post strong{font-size:11px}.phone-post p{font-size:12px;line-height:1.6;color:#d9dacf}.phone-post small{font-size:9px;color:#aeb4a8}
+.phone-map{position:relative;height:270px;margin:14px 0;border-radius:14px;overflow:hidden;background-color:#c5c8b9;background-image:linear-gradient(0deg,transparent 24%,#9da493 25%,#9da493 27%,transparent 28%,transparent 72%,#9da493 73%,#9da493 75%,transparent 76%),linear-gradient(90deg,transparent 24%,#9da493 25%,#9da493 27%,transparent 28%,transparent 72%,#9da493 73%,#9da493 75%,transparent 76%);background-size:88px 88px}
+.map-road{position:absolute;background:#ece9df;border:1px solid #a9aa9e}.road-one{width:150%;height:23px;left:-20%;top:47%;transform:rotate(-24deg)}.road-two{height:150%;width:20px;left:54%;top:-20%;transform:rotate(18deg)}
+.map-pin{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;color:#242821;font-size:18px;text-shadow:0 1px 1px #fff}.map-pin small{font-size:8px;font-weight:800;white-space:nowrap}.shop-pin{left:19%;top:31%}.home-pin{right:17%;top:61%}.town-pin{right:17%;top:17%}
+.phone-footer{display:flex;justify-content:space-between;align-items:center;padding-top:11px;border-top:1px solid #ffffff19;color:#9ca398;font-size:8px;letter-spacing:1px}
+@media(max-width:700px){.phone-device{width:min(360px,calc(100vw - 24px));height:min(680px,calc(100vh - 24px));padding:22px 15px 13px}.phone-launch{width:32px;height:32px}.phone-app-grid button{min-height:96px}.phone-map{height:240px}}
